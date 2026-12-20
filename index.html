@@ -1,0 +1,895 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Squadlink</title>
+<meta name="claude:search" content="A lobby where eFootball players find opponents. A player posts the room code from the game, it stays up for 2 or 5 minutes, and other players copy it and join. The host gets a sound and pop-up alert when someone joins, can share the room to WhatsApp or Discord, and can replay with one tap. Players can filter by skill level and flag codes that don't work. Dark sports-gaming look with a pitch-line header. Similar to a matchmaking board or game room finder.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: pitch-line hero band, then a two-column lobby (host a room | open rooms) that stacks on phones. */
+:root {
+  --bg: #0E1120;
+  --surface: #171B2F;
+  --surface-2: #1F2440;
+  --line: #2C3354;
+  --fg: #EDEFFB;
+  --muted: #9BA2C6;
+  --accent: #FF6A3D;
+  --accent-fg: #1B0A04;
+  --info: #7C8CFF;
+  --good: #38D6A0;
+  --warn: #FFC857;
+  --bad: #FF6384;
+  --font-display: 'Chakra Petch', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #F3F4FA; --surface: #FFFFFF; --surface-2: #E9ECF8; --line: #D5D9EE;
+    --fg: #14173A; --muted: #575E86; --accent: #D13F0F; --accent-fg: #FFFFFF;
+    --info: #3B4BD6; --good: #0B8A5F; --warn: #8A5F00; --bad: #C92A52;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #F3F4FA; --surface: #FFFFFF; --surface-2: #E9ECF8; --line: #D5D9EE;
+  --fg: #14173A; --muted: #575E86; --accent: #D13F0F; --accent-fg: #FFFFFF;
+  --info: #3B4BD6; --good: #0B8A5F; --warn: #8A5F00; --bad: #C92A52;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5; margin: 0; }
+h1, h2, h3, p { margin: 0; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+
+.wrap {
+  max-width: 1040px; margin-inline: auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* Hero */
+.hero {
+  position: relative; overflow: hidden;
+  background:
+    radial-gradient(420px 220px at 10% 0%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 70%),
+    repeating-linear-gradient(90deg, transparent 0 56px, color-mix(in srgb, var(--fg) 3%, transparent) 56px 112px),
+    linear-gradient(160deg, var(--surface-2), var(--bg) 72%);
+  border-bottom: 1px solid var(--line);
+  margin-top: calc(-1 * env(safe-area-inset-top, 0px));
+  padding-top: calc(env(safe-area-inset-top, 0px) + 18px);
+  padding-bottom: 24px;
+}
+.hero::before { content: ""; position: absolute; right: -70px; top: 50%; width: 240px; height: 240px; border: 2px solid var(--line); border-radius: 50%; transform: translateY(-50%); opacity: .8; }
+.hero::after { content: ""; position: absolute; right: 49px; top: 0; bottom: 0; width: 2px; background: var(--line); opacity: .8; }
+.hero .wrap { position: relative; z-index: 1; display: grid; gap: 14px; justify-items: start; }
+.brand { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 700; font-size: 18px; letter-spacing: .04em; }
+.mark { position: relative; width: 30px; height: 18px; }
+.mark::before, .mark::after { content: ""; position: absolute; top: 0; width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--accent); }
+.mark::before { left: 0; }
+.mark::after { right: 0; border-color: var(--info); }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(28px, 7vw, 44px); line-height: 1.05; text-wrap: balance; max-width: 16ch; }
+.lede { color: var(--muted); max-width: 44ch; }
+.games { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { display: inline-flex; align-items: center; min-height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); font-weight: 600; font-size: 13px; }
+.chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.chip.soon { border-style: dashed; color: var(--muted); font-weight: 500; }
+.live { display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 14px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); flex: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .dot.pulse { animation: pulse 1.8s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  .skel { animation: shimmer 1.4s linear infinite; }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+  .btn { transition: transform .08s ease, filter .15s ease, border-color .15s ease; }
+  .btn:active:not(:disabled) { transform: scale(.97); }
+  .toast { animation: rise .25s ease-out; }
+  @keyframes rise { from { transform: translateY(10px); opacity: 0; } }
+}
+
+/* Main */
+main.wrap { padding-block: 20px 40px; display: grid; gap: 20px; }
+.layout { display: grid; gap: 24px; }
+.col { display: grid; gap: 12px; align-content: start; min-width: 0; }
+@media (min-width: 880px) { .layout { grid-template-columns: minmax(0, 380px) minmax(0, 1fr); align-items: start; } }
+h2 { font-family: var(--font-display); font-weight: 600; font-size: 19px; letter-spacing: .02em; }
+.card, .room { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; box-shadow: inset 0 1px 0 color-mix(in srgb, var(--fg) 7%, transparent); }
+label, legend { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; padding: 0; }
+input[type=text], select {
+  width: 100%; min-height: 46px; padding: 0 12px; font-size: 16px;
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px;
+}
+input[aria-invalid="true"] { border-color: var(--bad); }
+.hint { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.you { display: grid; gap: 0; }
+.greet { font-family: var(--font-display); font-weight: 600; font-size: 20px; margin-bottom: 12px; overflow-wrap: anywhere; }
+form.card { display: grid; gap: 14px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface-2); }
+.seg label { margin: 0; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg span { display: flex; align-items: center; justify-content: center; min-height: 44px; font-size: 15px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.seg input:checked + span { background: var(--info); color: var(--bg); }
+.seg input:focus-visible + span { outline: 2px solid var(--fg); outline-offset: -4px; }
+.err { color: var(--bad); font-size: 14px; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: 10px; border: 1px solid transparent; font-weight: 600; font-size: 15px; cursor: pointer; text-decoration: none; text-align: center; }
+.btn.primary { background: var(--accent); color: var(--accent-fg); }
+.btn.ghost { background: transparent; border-color: var(--line); color: var(--fg); }
+.btn.quiet { background: transparent; color: var(--muted); font-weight: 500; min-height: 40px; }
+.btn.sm { min-height: 34px; padding: 0 14px; font-size: 13px; border-radius: 999px; }
+.share-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.mini { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.tag { font-size: 12px; font-weight: 600; line-height: 1; padding: 5px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+@media (hover: hover) {
+  .btn.primary:hover:not(:disabled) { filter: brightness(1.1); }
+  .btn.ghost:hover:not(:disabled) { border-color: var(--info); }
+}
+input[type=text]:focus, select:focus { border-color: var(--info); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--info) 28%, transparent); }
+.btns { display: flex; flex-wrap: wrap; gap: 10px; }
+.btns .btn { flex: 1 1 150px; }
+
+.note { padding: 12px 14px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); font-size: 14px; }
+.how summary { cursor: pointer; font-family: var(--font-display); font-weight: 600; font-size: 17px; }
+.how ol { margin: 12px 0 0; padding-left: 20px; display: grid; gap: 8px; }
+.how .hint { margin-top: 10px; }
+
+/* Room cards */
+#list, #myRoom, #matched { display: grid; gap: 12px; }
+.list-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.list-head select { width: auto; min-width: 140px; min-height: 40px; font-size: 15px; }
+.room { display: grid; gap: 12px; min-width: 0; }
+.room-top { display: flex; align-items: center; gap: 12px; }
+.grow { flex: 1; }
+.avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; font-family: var(--font-display); font-weight: 700; font-size: 17px; color: #fff; box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--line); }
+.who { display: grid; min-width: 0; flex: 1; }
+.who strong { overflow-wrap: anywhere; }
+.meta { color: var(--muted); font-size: 13px; }
+.time { font-family: var(--font-mono); font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); }
+.time.low { color: var(--bad); }
+.meter { height: 4px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.meter i { display: block; height: 100%; width: 100%; background: var(--accent); border-radius: 999px; }
+.meter i.low { background: var(--bad); }
+.ticket { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.ticket-main { display: grid; gap: 2px; padding: 10px 14px; min-width: 0; }
+.code { font-family: var(--font-mono); font-weight: 700; font-size: 22px; letter-spacing: .08em; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+.ticket .copy { position: relative; min-width: 92px; min-height: 0; padding: 0 16px; border: 0; border-left: 1px dashed var(--line); border-radius: 0; background: transparent; color: var(--info); }
+.ticket .copy::before, .ticket .copy::after { content: ""; position: absolute; left: -9px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); }
+.ticket .copy::before { top: -9px; }
+.ticket .copy::after { bottom: -9px; }
+.state { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.state.good { color: var(--good); }
+.room.joined { border-color: var(--good); background: linear-gradient(180deg, color-mix(in srgb, var(--good) 14%, var(--surface)), var(--surface) 65%); }
+.skel { min-height: 150px; background: linear-gradient(100deg, var(--surface) 30%, var(--surface-2) 50%, var(--surface) 70%); background-size: 200% 100%; }
+.room h3 { font-family: var(--font-display); font-weight: 600; font-size: 18px; overflow-wrap: anywhere; }
+.muted { color: var(--muted); }
+.empty { border: 1px dashed var(--line); border-radius: 14px; padding: 22px 16px; display: grid; gap: 8px; justify-items: start; }
+.empty strong { font-family: var(--font-display); font-size: 17px; }
+.empty p { color: var(--muted); max-width: 44ch; }
+.welcome { display: grid; gap: 14px; padding: 20px; max-width: 520px; }
+.sr { position: fixed; left: -9999px; top: 0; font-size: 16px; }
+
+@media (max-width: 879px) { #lobby:not(.hosting) #openCol { order: -1; } }
+.cta { display: grid; gap: 8px; justify-items: start; }
+.cta p { color: var(--muted); }
+.cta[hidden] { display: none; }
+@media (min-width: 880px) { .cta { display: none; } }
+.modal { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center;
+  padding: 16px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px));
+  background: color-mix(in srgb, var(--bg) 80%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.modal .welcome { width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; box-shadow: 0 20px 60px rgb(0 0 0 / .4); }
+.modal[hidden], .modal [hidden] { display: none !important; }
+.foot { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 12px; }
+
+/* Toasts */
+#toasts { position: fixed; left: 0; right: 0; bottom: 0; display: grid; gap: 8px; justify-items: center; pointer-events: none; z-index: 20;
+  padding: 0 max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.toast { pointer-events: auto; display: flex; align-items: flex-start; gap: 10px; width: 100%; max-width: 460px; padding: 12px 14px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgb(0 0 0 / .28); font-weight: 500; }
+.toast::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; margin-top: 6px; background: var(--info); }
+.toast.good::before { background: var(--good); }
+.toast.warn::before { background: var(--warn); }
+.toast.bad::before { background: var(--bad); }
+</style>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="brand"><span class="mark" aria-hidden="true"></span><span>Squadlink</span></div>
+    <h1>Find a match. Share the code. Kick off.</h1>
+    <p class="lede">Post your game room code. It stays up for 2 or 5 minutes, so the players you meet are online right now.</p>
+    <div class="games" role="list" aria-label="Games">
+      <span class="chip on" role="listitem">eFootball</span>
+      <span class="chip soon" role="listitem">More games soon</span>
+    </div>
+    <p class="live"><span class="dot pulse" aria-hidden="true"></span><span id="count" aria-live="polite">Checking the lobby…</span></p>
+  </div>
+</header>
+
+<main class="wrap" id="app">
+  <div id="note" class="note" hidden></div>
+
+  <details id="how" class="card how">
+    <summary>How it works</summary>
+    <ol>
+      <li>Hosting: create a room in eFootball and copy its code. Paste it here and post the room.</li>
+      <li>Joining: copy a code from Open rooms, enter it in eFootball, then tap "I've used the code".</li>
+      <li>The host gets an alert the moment someone joins. Then you play.</li>
+    </ol>
+    <p class="hint">Codes expire after 2 or 5 minutes. If a code doesn't work, tap "Code didn't work" so others don't waste time.</p>
+  </details>
+
+
+  <div id="matched"></div>
+
+  <div class="layout" id="lobby">
+    <section class="col" aria-labelledby="hostH">
+      <h2 id="hostH">Host a room</h2>
+      <form id="hostForm" class="card" novalidate>
+        <div>
+          <label for="code">eFootball room code</label>
+          <input id="code" type="text" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste the code from eFootball">
+        </div>
+        <div class="two">
+          <div><label for="style">Vibe</label><select id="style"></select></div>
+          <div><label for="level">Skill level</label><select id="level"></select></div>
+        </div>
+        <fieldset>
+          <legend>Code stays up for</legend>
+          <div class="seg">
+            <label><input type="radio" name="mins" value="2"><span>2 minutes</span></label>
+            <label><input type="radio" name="mins" value="5" checked><span>5 minutes</span></label>
+          </div>
+        </fieldset>
+        <p id="formErr" class="err" role="alert" hidden></p>
+        <button id="post" class="btn primary" type="submit">Post room</button>
+      </form>
+      <div id="myRoom"></div>
+    </section>
+
+    <section class="col" id="openCol" aria-labelledby="openH">
+      <div class="list-head">
+        <h2 id="openH">Open rooms</h2>
+        <select id="levelFilter" aria-label="Filter rooms by skill level">
+          <option value="all">All levels</option>
+          <option value="Beginner">Beginner</option>
+          <option value="Intermediate">Intermediate</option>
+          <option value="Advanced">Advanced</option>
+        </select>
+      </div>
+      <div id="list"></div>
+      <div id="hostCta" class="card cta" hidden>
+        <strong>Don't see a match?</strong>
+        <p>Host your own room and let other players come to you.</p>
+        <button id="jumpHost" class="btn ghost" type="button">Host a room</button>
+      </div>
+    </section>
+  </div>
+  <p class="foot"><button id="alertBtn" class="btn quiet sm" type="button" aria-pressed="false">Alerts: off</button><button id="changeName" class="btn quiet sm" type="button">Change username</button></p>
+</main>
+
+<div id="nameModal" class="modal" hidden>
+  <form id="welcomeForm" class="card welcome" role="dialog" aria-modal="true" aria-labelledby="wTitle" novalidate>
+    <h2 id="wTitle">Welcome to Squadlink</h2>
+    <p id="wIntro" class="muted">No sign-up. Enter your eFootball username once and it's saved on this device, so you won't be asked again.</p>
+    <div>
+      <label for="wtag">eFootball username</label>
+      <input id="wtag" type="text" maxlength="20" autocomplete="off" spellcheck="false" placeholder="The name players see in the game">
+    </div>
+    <p id="wErr" class="err" role="alert" hidden>Enter a username between 2 and 20 characters.</p>
+    <div class="btns">
+      <button class="btn primary" type="submit">Save and enter</button>
+      <button id="wCancel" class="btn ghost" type="button" hidden>Cancel</button>
+    </div>
+  </form>
+  <form id="alertForm" class="card welcome" role="dialog" aria-modal="true" aria-labelledby="aTitle" hidden novalidate>
+    <h2 id="aTitle">Get alerts for new rooms?</h2>
+    <p class="muted">Squadlink can ping you the moment someone posts a room, so you can grab the code before it expires. Leave Squadlink open in a tab and it alerts you with a sound and, where your browser allows it, a notification.</p>
+    <div class="btns">
+      <button id="aYes" class="btn primary" type="button">Turn on alerts</button>
+      <button id="aNo" class="btn ghost" type="button">Not now</button>
+    </div>
+  </form>
+</div>
+
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var store = {
+    get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+  var LOBBY_URL = "https://claude.ai/artifact/Hszvd6CGg7tXk7jxR1Yn85";
+  var STYLES = ["Friendly", "Competitive"];
+  var LEVELS = ["Any level", "Beginner", "Intermediate", "Advanced"];
+
+  var db = null, myId = null, canWrite = true, loaded = false, flagsLoaded = false, busy = false;
+  var rooms = [], flagDocs = [], flags = new Map(), nextExpiry = Infinity, noteKind = "";
+  var notified = new Set(), dismissed = new Set(), expiring = new Set();
+  var firstSnap = true, cleaned = false;
+  var audioCtx = null, titleTimer = null, username = "", baseTitle = "Squadlink";
+  var alertsOn = false, wakeLock = null, keepNode = null, hostingWait = false, lastRoomAlert = 0;
+
+  function h(tag, props) {
+    var el = document.createElement(tag);
+    if (props) for (var k in props) {
+      var v = props[k];
+      if (v == null || v === false) continue;
+      if (k === "class") el.className = v;
+      else if (k === "text") el.textContent = v;
+      else if (k.indexOf("on") === 0) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? "" : v);
+    }
+    for (var i = 2; i < arguments.length; i++) {
+      var kid = arguments[i];
+      if (kid == null) continue;
+      if (Array.isArray(kid)) kid.forEach(function (x) { if (x != null) el.append(x); });
+      else el.append(kid);
+    }
+    return el;
+  }
+  function fmt(ms) {
+    var s = Math.max(0, Math.ceil(ms / 1000));
+    return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  }
+  function avatar(name) {
+    var hue = 0;
+    for (var i = 0; i < name.length; i++) hue = (hue * 31 + name.charCodeAt(i)) % 360;
+    var a = h("span", { class: "avatar", "aria-hidden": "true", text: (name.trim()[0] || "?").toUpperCase() });
+    a.style.background = "hsl(" + hue + " 52% 40%)";
+    return a;
+  }
+  function toast(msg, kind) {
+    var t = h("div", { class: "toast " + (kind || ""), text: msg });
+    $("toasts").append(t);
+    setTimeout(function () { t.remove(); }, 6500);
+  }
+  function setNote(msg, kind) {
+    noteKind = msg ? (kind || "") : "";
+    $("note").hidden = !msg;
+    $("note").textContent = msg || "";
+  }
+  function myTag() { return username; }
+  function requireTag() {
+    if (username.length >= 2) return true;
+    openName();
+    return false;
+  }
+  function levelOf(r) { return r.level || "Any level"; }
+  function metaOf(r) { return r.style + " · " + levelOf(r); }
+  function tag(t) { return h("span", { class: "tag", text: t }); }
+
+  /* Alerts for the host */
+  function ensureAudio() {
+    try {
+      if (!audioCtx) { var AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    } catch (e) {}
+  }
+  function beep() {
+    try {
+      ensureAudio();
+      if (!audioCtx) return;
+      var t = audioCtx.currentTime;
+      [660, 880, 660, 880].forEach(function (f, i) {
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain(), s = t + i * 0.2;
+        o.type = "sine"; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, s);
+        g.gain.exponentialRampToValueAtTime(0.3, s + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, s + 0.17);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(s); o.stop(s + 0.19);
+      });
+    } catch (e) {}
+  }
+  function chime() {
+    try {
+      ensureAudio();
+      if (!audioCtx) return;
+      var t = audioCtx.currentTime;
+      [784, 1047].forEach(function (f, i) {
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain(), st = t + i * 0.16;
+        o.type = "sine"; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, st);
+        g.gain.exponentialRampToValueAtTime(0.22, st + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, st + 0.18);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(st); o.stop(st + 0.2);
+      });
+    } catch (e) {}
+  }
+  function canNotify() {
+    try { return "Notification" in window && Notification.permission === "granted"; } catch (e) { return false; }
+  }
+  function sysNotify(title, body, key) {
+    if (!document.hidden || !canNotify()) return;
+    try {
+      var n = new Notification(title, { body: body, tag: key });
+      n.onclick = function () { try { window.focus(); n.close(); } catch (e) {} };
+    } catch (e) {}
+  }
+  function flashTitle(text) {
+    if (!document.hidden) return;
+    var n = 0;
+    clearInterval(titleTimer);
+    titleTimer = setInterval(function () {
+      n++;
+      document.title = n % 2 ? text : baseTitle;
+      if (!document.hidden || n > 30) { clearInterval(titleTimer); document.title = baseTitle; }
+    }, 1000);
+  }
+  function vibrate(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+  function alertHost(name) {
+    beep();
+    vibrate([200, 100, 200, 100, 200]);
+    sysNotify("Player joined your room", name + " is in. Open eFootball and start the match.", "join");
+    if (!document.hidden) return;
+    var n = 0;
+    clearInterval(titleTimer);
+    titleTimer = setInterval(function () {
+      n++;
+      document.title = n % 2 ? name + " joined your room" : baseTitle;
+      if (n % 3 === 0) beep();
+      if (!document.hidden || n > 60) { clearInterval(titleTimer); document.title = baseTitle; }
+    }, 1000);
+  }
+  function alertNewRoom(d) {
+    if (!alertsOn) return;
+    var f = $("levelFilter").value;
+    if (f !== "all" && levelOf(d) !== "Any level" && levelOf(d) !== f) return;
+    var now = Date.now();
+    if (now - lastRoomAlert < 15000) return;
+    lastRoomAlert = now;
+    var line = d.style + " \u00b7 " + levelOf(d);
+    toast("New room from " + d.hostTag + " (" + line + "). Grab the code before it expires.", "good");
+    chime();
+    vibrate([150, 80, 150]);
+    sysNotify("New eFootball room open", d.hostTag + " \u00b7 " + line, "room");
+    flashTitle("New room open");
+  }
+
+  /* While a host waits: keep the screen awake and the tab active so the join alert is not missed */
+  async function holdScreen(on) {
+    try {
+      if (on && navigator.wakeLock && !wakeLock && !document.hidden) {
+        wakeLock = await navigator.wakeLock.request("screen");
+        wakeLock.addEventListener("release", function () { wakeLock = null; });
+      } else if (!on && wakeLock) {
+        var w = wakeLock; wakeLock = null; await w.release();
+      }
+    } catch (e) { wakeLock = null; }
+  }
+  function keepAlive(on) {
+    try {
+      if (on && audioCtx && !keepNode) {
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.frequency.value = 30; g.gain.value = 0.0008;
+        o.connect(g); g.connect(audioCtx.destination); o.start();
+        keepNode = { o: o, g: g };
+      } else if (!on && keepNode) {
+        keepNode.o.stop(); keepNode.g.disconnect(); keepNode = null;
+      }
+    } catch (e) { keepNode = null; }
+  }
+
+  /* Alerts for new rooms (player's choice, saved on this device) */
+  function refreshAlertBtn() {
+    $("alertBtn").textContent = alertsOn ? "Alerts: on" : "Alerts: off";
+    $("alertBtn").setAttribute("aria-pressed", alertsOn ? "true" : "false");
+  }
+  async function enableAlerts() {
+    ensureAudio();
+    var res = "unsupported";
+    try {
+      if ("Notification" in window) res = Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission;
+    } catch (e) {}
+    alertsOn = true; store.set("sl_alerts", "1"); refreshAlertBtn();
+    chime();
+    if (res === "granted") toast("Alerts on. You'll be notified when a room opens while Squadlink stays open in a tab.", "good");
+    else toast("Alerts on with sound and vibration. Your browser isn't allowing system notifications here.", "warn");
+  }
+
+  /* Copy helpers */
+  function fallbackCopy(text) {
+    try {
+      var ta = h("textarea", { class: "sr", readonly: "" });
+      ta.value = text;
+      document.body.append(ta);
+      ta.select();
+      var ok = document.execCommand && document.execCommand("copy");
+      ta.remove();
+      return !!ok;
+    } catch (e) { return false; }
+  }
+  function copyButton(getText, label, doneLabel, extra) {
+    var b = h("button", { class: "btn ghost " + (extra || ""), type: "button", text: label });
+    function done(msg) { b.textContent = msg; setTimeout(function () { b.textContent = label; }, 1800); }
+    b.addEventListener("click", async function () {
+      var text = getText();
+      try { await navigator.clipboard.writeText(text); done(doneLabel); return; } catch (e) {}
+      done(fallbackCopy(text) ? doneLabel : "Press and hold to copy");
+    });
+    return b;
+  }
+  function codeRow(code) {
+    var codeEl = h("code", { class: "code", text: code });
+    return h("div", { class: "ticket" },
+      h("div", { class: "ticket-main" }, h("span", { class: "mini", text: "Room code" }), codeEl),
+      copyButton(function () { return code; }, "Copy", "Copied", "copy"));
+  }
+  function meter(r) {
+    return h("div", { class: "meter" }, h("i", { "data-meter": r.expiresAt, "data-total": r.minutes * 60000 }));
+  }
+  function timeEl(r) {
+    return h("span", { class: "time", role: "timer", "data-exp": r.expiresAt, text: fmt(r.expiresAt - Date.now()) });
+  }
+  function shareText(r) {
+    return "I'm hosting an eFootball room on Squadlink right now (" + r.style + ", " + levelOf(r) + "). Join before the code expires: " + LOBBY_URL;
+  }
+
+  /* Flags ("Code didn't work") */
+  function flagCount(r) {
+    var s = flags.get(r.id);
+    if (!s) return 0;
+    var n = 0; s.forEach(function (by) { if (by !== r.hostId) n++; });
+    return n;
+  }
+  function flaggedByMe(r) { var s = flags.get(r.id); return !!(s && s.has(myId)); }
+
+  /* Cards */
+  function roomCard(r) {
+    var join = h("button", { class: "btn primary", type: "button", text: "I've used the code", onclick: function () { joinRoom(r); } });
+    var bad = h("button", { class: "btn ghost", type: "button", text: "Code didn't work", onclick: function () { reportRoom(r); } });
+    if (!canWrite || !db) { join.disabled = true; bad.disabled = true; }
+    return h("article", { class: "room" },
+      h("div", { class: "room-top" }, avatar(r.hostTag),
+        h("div", { class: "who" }, h("strong", { text: r.hostTag }), h("span", { class: "tags" }, tag(r.style), tag(levelOf(r)))),
+        timeEl(r)),
+      meter(r), codeRow(r.code),
+      h("div", { class: "btns" }, join, bad));
+  }
+  function myRoomCard(r) {
+    if (r.status === "joined") {
+      return h("article", { class: "room joined" },
+        h("span", { class: "state good" }, h("span", { class: "dot", "aria-hidden": "true" }), "Player joined"),
+        h("h3", { text: r.joinedTag + " is in your room" }),
+        h("p", { class: "muted", text: "Open eFootball and start the match. After the game, tap Play again to post the same room for another player." }),
+        codeRow(r.code),
+        h("div", { class: "btns" },
+          h("button", { class: "btn primary", type: "button", text: "Play again", onclick: function () { playAgain(r); } }),
+          h("button", { class: "btn ghost", type: "button", text: "End room", onclick: function () { closeRoom(r.id); } })),
+        h("p", { class: "hint", text: "If eFootball gave you a new code, tap End room and post it fresh." }));
+    }
+    return h("article", { class: "room" },
+      h("div", { class: "room-top" },
+        h("span", { class: "state" }, h("span", { class: "dot pulse", "aria-hidden": "true" }), "Waiting for a player"),
+        h("span", { class: "grow" }), timeEl(r)),
+      meter(r), codeRow(r.code),
+      h("p", { class: "mini", text: "Invite players" }),
+      h("div", { class: "share-row" },
+        h("a", { class: "btn ghost sm", href: "https://wa.me/?text=" + encodeURIComponent(shareText(r)), target: "_blank", rel: "noopener", text: "WhatsApp" }),
+        copyButton(function () { return shareText(r); }, "Copy for Discord", "Copied", "sm")),
+      h("button", { class: "btn quiet", type: "button", text: "Close room", onclick: function () { closeRoom(r.id); } }));
+  }
+  function matchedCard(r) {
+    return h("article", { class: "room joined" },
+      h("span", { class: "state good" }, h("span", { class: "dot", "aria-hidden": "true" }), "You're in"),
+      h("h3", { text: "Enter " + r.hostTag + "'s code in eFootball" }),
+      h("p", { class: "muted", text: metaOf(r) + ". Once you're in the room, you're ready to play." }),
+      codeRow(r.code),
+      h("button", { class: "btn ghost", type: "button", text: "Done", onclick: function () { dismissed.add(r.id); render(); } }));
+  }
+  function emptyState(hasRoom, filteredOut) {
+    var title = !loaded ? "Loading rooms…" : filteredOut ? "No rooms at this level right now" : "No open rooms yet";
+    var body = !loaded ? "Fetching the latest rooms." :
+      filteredOut ? "Try All levels, or host a room yourself." :
+      "Post yours and it shows here for 2 or 5 minutes. Players who are online right now can copy the code and join.";
+    var kids = [h("strong", { text: title }), h("p", { text: body })];
+    if (loaded && !hasRoom) kids.push(h("button", { class: "btn primary", type: "button", text: "Host a room", onclick: function () { var c = $("code"); c.scrollIntoView({ block: "center" }); c.focus(); } }));
+    return h("div", { class: "empty" }, kids);
+  }
+
+  function render() {
+    var now = Date.now();
+    var live = rooms.filter(function (r) { return r.status === "open" && r.expiresAt > now && flagCount(r) < 2; });
+    var others = live.filter(function (r) { return r.hostId !== myId && !flaggedByMe(r); });
+    var f = $("levelFilter").value;
+    var open = others.filter(function (r) { return f === "all" || levelOf(r) === "Any level" || levelOf(r) === f; })
+      .sort(function (a, b) { return b.createdAt - a.createdAt; });
+    var mine = rooms.find(function (r) { return r.hostId === myId && (r.status === "joined" || r.expiresAt > now); });
+
+    $("count").textContent = !loaded ? "Checking the lobby…" :
+      live.length ? live.length + (live.length === 1 ? " room open now" : " rooms open now") : "No rooms open right now";
+
+    var list = $("list"); list.replaceChildren();
+    if (!loaded) list.append(h("div", { class: "room skel", "aria-hidden": "true" }), h("div", { class: "room skel", "aria-hidden": "true" }));
+    else if (open.length) open.forEach(function (r) { list.append(roomCard(r)); });
+    else list.append(emptyState(!!mine, others.length > 0));
+
+    $("hostForm").hidden = !!mine;
+    $("lobby").classList.toggle("hosting", !!mine);
+    $("hostCta").hidden = !!mine || !loaded || !open.length;
+    hostingWait = !!(mine && mine.status === "open");
+    holdScreen(hostingWait); keepAlive(hostingWait);
+    $("hostH").textContent = mine ? "Your room" : "Host a room";
+    var box = $("myRoom"); box.replaceChildren();
+    if (mine) box.append(myRoomCard(mine));
+
+    var mm = $("matched"); mm.replaceChildren();
+    rooms.filter(function (r) { return r.status === "joined" && r.joinedId === myId && !dismissed.has(r.id); })
+      .forEach(function (r) { mm.append(matchedCard(r)); });
+
+    nextExpiry = Infinity;
+    open.concat(mine && mine.status === "open" ? [mine] : []).forEach(function (r) { nextExpiry = Math.min(nextExpiry, r.expiresAt); });
+
+    var mineOpenAll = rooms.find(function (r) { return r.hostId === myId && r.status === "open" && r.expiresAt > now; });
+    if (db && loaded && flagsLoaded && mineOpenAll && flagCount(mineOpenAll) >= 2 && !expiring.has(mineOpenAll.id)) {
+      expiring.add(mineOpenAll.id);
+      closeRoom(mineOpenAll.id, true);
+      toast("Two players said your code didn't work, so the room came down. Check the code and post it again.", "warn");
+    }
+    tick(true);
+  }
+
+  function tick(fromRender) {
+    var now = Date.now();
+    document.querySelectorAll("[data-exp]").forEach(function (el) {
+      var rem = Math.max(0, +el.dataset.exp - now);
+      el.textContent = fmt(rem);
+      el.classList.toggle("low", rem < 30000);
+    });
+    document.querySelectorAll("[data-meter]").forEach(function (el) {
+      var pct = (+el.dataset.meter - now) / +el.dataset.total * 100;
+      el.style.width = Math.max(0, Math.min(100, pct)) + "%";
+      el.classList.toggle("low", +el.dataset.meter - now < 30000);
+    });
+    if (fromRender === true) return;
+    var m = rooms.find(function (r) { return r.hostId === myId && r.status === "open" && r.expiresAt <= now && !expiring.has(r.id); });
+    if (m && db) {
+      expiring.add(m.id);
+      closeRoom(m.id, true);
+      toast("Your code expired. Post a new room when you're ready.", "warn");
+    }
+    if (now >= nextExpiry) render();
+  }
+
+  /* Actions */
+  async function createRoom(e) {
+    e.preventDefault();
+    var err = $("formErr"); err.hidden = true;
+    if (!db || busy) return;
+    if (!requireTag()) return;
+    var code = $("code").value.trim();
+    if (!/^[A-Za-z0-9-]{3,16}$/.test(code)) {
+      err.textContent = "Enter the room code from eFootball. Use 3 to 16 letters or numbers.";
+      err.hidden = false; $("code").focus(); return;
+    }
+    ensureAudio();
+    var mins = Number(document.querySelector('input[name="mins"]:checked').value);
+    var now = Date.now();
+    busy = true; $("post").disabled = true;
+    try {
+      await db.collection("rooms").add({
+        game: "efootball", hostId: myId, hostTag: myTag(), code: code,
+        style: $("style").value, level: $("level").value,
+        minutes: mins, createdAt: now, expiresAt: now + mins * 60000, status: "open"
+      });
+      $("code").value = "";
+      toast("Room posted. Your code is live for " + mins + " minutes. You'll get an alert when someone joins.", "good");
+    } catch (ex) {
+      err.textContent = "Couldn't post the room. Check your connection and try again.";
+      err.hidden = false;
+    } finally { busy = false; $("post").disabled = !canWrite; }
+  }
+
+  async function joinRoom(r) {
+    if (!db || busy || !requireTag()) return;
+    busy = true;
+    try {
+      var ref = db.doc("rooms/" + r.id);
+      var lease = await ref.acquire({ holder: myId, ttlMs: 6000 });
+      if (!lease.acquired) { toast("Another player is joining that room right now. Try a different one.", "warn"); return; }
+      var snap = await ref.get(); var d = snap.data();
+      if (!snap.exists || d.status !== "open" || d.expiresAt <= Date.now()) { toast("That room just closed. Pick another one.", "warn"); return; }
+      await ref.update({ status: "joined", joinedId: myId, joinedTag: myTag(), joinedAt: Date.now() });
+      toast("You're in. Enter " + d.hostTag + "'s code in eFootball.", "good");
+    } catch (ex) {
+      toast("Couldn't join that room. Check your connection and try again.", "bad");
+    } finally { busy = false; }
+  }
+
+  async function reportRoom(r) {
+    if (!db || !canWrite) return;
+    try {
+      await db.doc("flags/" + r.id + "_" + myId).set({ roomId: r.id, by: myId, at: Date.now() });
+      toast("Thanks. That room is hidden for you. If another player reports it too, it comes down.", "good");
+    } catch (ex) {
+      toast("Couldn't send that report. Try again.", "bad");
+    }
+  }
+
+  async function playAgain(r) {
+    if (!db || busy) return;
+    ensureAudio();
+    busy = true;
+    try {
+      var now = Date.now();
+      await db.doc("rooms/" + r.id).delete();
+      await db.collection("rooms").add({
+        game: "efootball", hostId: myId, hostTag: myTag() || r.hostTag, code: r.code,
+        style: r.style, level: levelOf(r), minutes: r.minutes,
+        createdAt: now, expiresAt: now + r.minutes * 60000, status: "open"
+      });
+      toast("Room posted again with the same code for " + r.minutes + " minutes.", "good");
+    } catch (ex) {
+      toast("Couldn't post the room again. Try again.", "bad");
+    } finally { busy = false; }
+  }
+
+  async function closeRoom(id, silent) {
+    if (!db) return;
+    try { await db.doc("rooms/" + id).delete(); } catch (ex) { if (!silent) toast("Couldn't close the room. Try again.", "bad"); }
+  }
+
+  async function cleanup() {
+    if (cleaned || !canWrite || !db || !loaded || !flagsLoaded) return;
+    cleaned = true;
+    var now = Date.now();
+    var stale = rooms.filter(function (r) {
+      return (r.status === "open" && r.expiresAt < now - 900000) || r.createdAt < now - 10800000;
+    }).slice(0, 10);
+    for (var i = 0; i < stale.length; i++) {
+      try { await db.doc("rooms/" + stale[i].id).delete(); } catch (e) { break; }
+    }
+    var ids = new Set(rooms.map(function (r) { return r.id; }));
+    var orphans = flagDocs.filter(function (f) { return !ids.has(f.roomId); }).slice(0, 10);
+    for (var j = 0; j < orphans.length; j++) {
+      try { await db.doc("flags/" + orphans[j].id).delete(); } catch (e) { break; }
+    }
+  }
+
+  /* Live data */
+  function onSnap(snap) {
+    var definitive = !snap.metadata.fromCache;
+    var wasLoaded = loaded;
+    rooms = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })
+      .filter(function (r) { return typeof r.expiresAt === "number" && typeof r.createdAt === "number" && r.code && r.hostTag; });
+    snap.docChanges().forEach(function (ch) {
+      if (ch.type === "removed") return;
+      var d = ch.doc.data();
+      if (ch.type === "added" && wasLoaded && !ch.doc.metadata.hasPendingWrites && d.hostId !== myId && d.status === "open" && d.expiresAt > Date.now()) alertNewRoom(d);
+      if (d.hostId !== myId || d.status !== "joined") return;
+      var k = ch.doc.id + ":" + d.joinedId;
+      if (notified.has(k)) return;
+      notified.add(k);
+      if (!firstSnap && !ch.doc.metadata.hasPendingWrites) {
+        toast(d.joinedTag + " joined your room. Open eFootball and start the match.", "good");
+        alertHost(d.joinedTag);
+      }
+    });
+    firstSnap = false;
+    if (definitive && !loaded) {
+      loaded = true;
+      if (noteKind === "slow") setNote("");
+    }
+    render();
+    if (definitive) cleanup();
+  }
+  function onFlagSnap(snap) {
+    flagDocs = []; flags = new Map();
+    snap.docs.forEach(function (d) {
+      var x = d.data();
+      if (!x || !x.roomId || !x.by) return;
+      flagDocs.push({ id: d.id, roomId: x.roomId });
+      if (!flags.has(x.roomId)) flags.set(x.roomId, new Set());
+      flags.get(x.roomId).add(x.by);
+    });
+    if (!snap.metadata.fromCache) flagsLoaded = true;
+    render();
+    cleanup();
+  }
+
+  /* Username popup: shown on the first visit, or when the player taps Change username */
+  function openName() {
+    var has = username.length >= 2;
+    $("wTitle").textContent = has ? "Change your username" : "Welcome to Squadlink";
+    $("wIntro").hidden = has;
+    $("wCancel").hidden = !has;
+    $("wtag").value = username;
+    $("wtag").removeAttribute("aria-invalid");
+    $("wErr").hidden = true;
+    $("alertForm").hidden = true;
+    $("welcomeForm").hidden = false;
+    $("app").inert = true;
+    $("nameModal").hidden = false;
+    setTimeout(function () { $("wtag").focus(); }, 0);
+  }
+  function closeName() {
+    $("nameModal").hidden = true;
+    $("app").inert = false;
+    $("alertForm").hidden = true;
+    $("welcomeForm").hidden = false;
+  }
+  function showAlertStep() {
+    $("welcomeForm").hidden = true;
+    $("alertForm").hidden = false;
+    setTimeout(function () { $("aYes").focus(); }, 0);
+  }
+  function saveWelcome(e) {
+    e.preventDefault();
+    var v = $("wtag").value.trim();
+    if (v.length < 2 || v.length > 20) {
+      $("wtag").setAttribute("aria-invalid", "true");
+      $("wErr").hidden = false;
+      $("wtag").focus();
+      return;
+    }
+    username = v;
+    store.set("sl_tag", v);
+    if (store.get("sl_alerts") !== null) { closeName(); toast("Username saved. Host a room or join one below.", "good"); }
+    else showAlertStep();
+  }
+
+  async function init() {
+    STYLES.forEach(function (s) { $("style").append(h("option", { value: s, text: s })); });
+    LEVELS.forEach(function (l) { $("level").append(h("option", { value: l, text: l })); });
+    var saved = (store.get("sl_tag") || "").trim();
+    username = saved.length >= 2 ? saved : "";
+    $("how").open = !username;
+    if (!username) openName();
+    $("welcomeForm").addEventListener("submit", saveWelcome);
+    $("wCancel").addEventListener("click", closeName);
+    $("changeName").addEventListener("click", openName);
+    baseTitle = document.title || "Squadlink";
+    alertsOn = store.get("sl_alerts") === "1";
+    refreshAlertBtn();
+    $("alertBtn").addEventListener("click", function () {
+      if (alertsOn) { alertsOn = false; store.set("sl_alerts", "0"); refreshAlertBtn(); toast("Alerts off.", "good"); }
+      else enableAlerts();
+    });
+    $("aYes").addEventListener("click", async function () { await enableAlerts(); closeName(); });
+    $("aNo").addEventListener("click", function () { store.set("sl_alerts", "0"); refreshAlertBtn(); closeName(); toast("Username saved. Host a room or join one below.", "good"); });
+    $("jumpHost").addEventListener("click", function () { var c = $("code"); c.scrollIntoView({ block: "center" }); c.focus(); });
+    document.addEventListener("pointerdown", ensureAudio, { passive: true });
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) { ensureAudio(); holdScreen(hostingWait); }
+    });
+    $("nameModal").addEventListener("keydown", function (e) { if (e.key === "Escape" && (username || !$("alertForm").hidden)) closeName(); });
+    $("wtag").addEventListener("input", function () { $("wtag").removeAttribute("aria-invalid"); $("wErr").hidden = true; });
+    $("hostForm").addEventListener("submit", createRoom);
+    $("levelFilter").addEventListener("change", render);
+
+    myId = store.get("sl_uid");
+    if (!myId) { myId = "g" + Math.random().toString(36).slice(2, 10); store.set("sl_uid", myId); }
+    render();
+
+    var c = window.claude;
+    if (!c || !c.use) { setNote("The lobby connects when this page is opened from its Claude link."); return; }
+    try { db = await c.use("db"); } catch (e) { db = null; }
+    if (!db) { setNote("The lobby can't connect in this view. Open the shared link in Claude to host or join."); render(); return; }
+    try {
+      var u = await c.use("user");
+      if (u) {
+        var id = await u.id(); if (id) myId = id;
+        var cw = await u.can("data.write"); if (cw === false) canWrite = false;
+      }
+    } catch (e) {}
+    if (!canWrite) { setNote("You can browse rooms. To host or join, ask the owner for Contributor access.", "ro"); $("post").disabled = true; }
+
+    setTimeout(function () { if (!loaded) setNote("Still trying to reach the lobby. Rooms shown may be out of date.", "slow"); }, 10000);
+    db.collection("rooms").onSnapshot(onSnap, function () {
+      setNote("The lobby connection dropped. Reopen the page to reconnect.", "err");
+    });
+    db.collection("flags").onSnapshot(onFlagSnap, function () {});
+    setInterval(tick, 1000);
+  }
+  init();
+})();
+</script>
+
+</body></html>
