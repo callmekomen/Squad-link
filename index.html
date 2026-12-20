@@ -1,7 +1,15 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+[hidden]{display:none!important}
+img{max-width:100%}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+</style>
 <title>Squadlink</title>
-<meta name="claude:search" content="A lobby where eFootball players find opponents. A player posts the room code from the game, it stays up for 2 or 5 minutes, and other players copy it and join. The host gets a sound and pop-up alert when someone joins, can share the room to WhatsApp or Discord, and can replay with one tap. Players can filter by skill level and flag codes that don't work. Dark sports-gaming look with a pitch-line header. Similar to a matchmaking board or game room finder.">
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
 <style>
 /* Layout: pitch-line hero band, then a two-column lobby (host a room | open rooms) that stacks on phones. */
@@ -196,6 +204,8 @@ input[type=text]:focus, select:focus { border-color: var(--info); outline: none;
 .toast.bad::before { background: var(--bad); }
 </style>
 
+</head>
+<body>
 <header class="hero">
   <div class="wrap">
     <div class="brand"><span class="mark" aria-hidden="true"></span><span>Squadlink</span></div>
@@ -268,7 +278,7 @@ input[type=text]:focus, select:focus { border-color: var(--info); outline: none;
       </div>
     </section>
   </div>
-  <p class="foot"><button id="alertBtn" class="btn quiet sm" type="button" aria-pressed="false">Alerts: off</button><button id="changeName" class="btn quiet sm" type="button">Change username</button></p>
+  <p class="foot"><button id="changeName" class="btn quiet sm" type="button">Change username</button></p>
 </main>
 
 <div id="nameModal" class="modal" hidden>
@@ -285,18 +295,21 @@ input[type=text]:focus, select:focus { border-color: var(--info); outline: none;
       <button id="wCancel" class="btn ghost" type="button" hidden>Cancel</button>
     </div>
   </form>
-  <form id="alertForm" class="card welcome" role="dialog" aria-modal="true" aria-labelledby="aTitle" hidden novalidate>
-    <h2 id="aTitle">Get alerts for new rooms?</h2>
-    <p class="muted">Squadlink can ping you the moment someone posts a room, so you can grab the code before it expires. Leave Squadlink open in a tab and it alerts you with a sound and, where your browser allows it, a notification.</p>
-    <div class="btns">
-      <button id="aYes" class="btn primary" type="button">Turn on alerts</button>
-      <button id="aNo" class="btn ghost" type="button">Not now</button>
-    </div>
-  </form>
 </div>
 
 <div id="toasts" aria-live="polite"></div>
 
+<script>
+/* PASTE YOUR FIREBASE WEB APP SETTINGS HERE (Firebase console > Project settings > Your apps) */
+window.SQUADLINK_FIREBASE = {
+  apiKey: "PASTE_API_KEY",
+  authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
+  projectId: "PASTE_PROJECT_ID",
+  appId: "PASTE_APP_ID"
+};
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -304,7 +317,7 @@ input[type=text]:focus, select:focus { border-color: var(--info); outline: none;
     get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   };
-  var LOBBY_URL = "https://claude.ai/artifact/Hszvd6CGg7tXk7jxR1Yn85";
+  var LOBBY_URL = location.origin + location.pathname;
   var STYLES = ["Friendly", "Competitive"];
   var LEVELS = ["Any level", "Beginner", "Intermediate", "Advanced"];
 
@@ -313,7 +326,7 @@ input[type=text]:focus, select:focus { border-color: var(--info); outline: none;
   var notified = new Set(), dismissed = new Set(), expiring = new Set();
   var firstSnap = true, cleaned = false;
   var audioCtx = null, titleTimer = null, username = "", baseTitle = "Squadlink";
-  var alertsOn = false, wakeLock = null, keepNode = null, hostingWait = false, lastRoomAlert = 0;
+  var wakeLock = null, keepNode = null, hostingWait = false;
 
   function h(tag, props) {
     var el = document.createElement(tag);
@@ -387,47 +400,10 @@ input[type=text]:focus, select:focus { border-color: var(--info); outline: none;
       });
     } catch (e) {}
   }
-  function chime() {
-    try {
-      ensureAudio();
-      if (!audioCtx) return;
-      var t = audioCtx.currentTime;
-      [784, 1047].forEach(function (f, i) {
-        var o = audioCtx.createOscillator(), g = audioCtx.createGain(), st = t + i * 0.16;
-        o.type = "sine"; o.frequency.value = f;
-        g.gain.setValueAtTime(0.0001, st);
-        g.gain.exponentialRampToValueAtTime(0.22, st + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, st + 0.18);
-        o.connect(g); g.connect(audioCtx.destination);
-        o.start(st); o.stop(st + 0.2);
-      });
-    } catch (e) {}
-  }
-  function canNotify() {
-    try { return "Notification" in window && Notification.permission === "granted"; } catch (e) { return false; }
-  }
-  function sysNotify(title, body, key) {
-    if (!document.hidden || !canNotify()) return;
-    try {
-      var n = new Notification(title, { body: body, tag: key });
-      n.onclick = function () { try { window.focus(); n.close(); } catch (e) {} };
-    } catch (e) {}
-  }
-  function flashTitle(text) {
-    if (!document.hidden) return;
-    var n = 0;
-    clearInterval(titleTimer);
-    titleTimer = setInterval(function () {
-      n++;
-      document.title = n % 2 ? text : baseTitle;
-      if (!document.hidden || n > 30) { clearInterval(titleTimer); document.title = baseTitle; }
-    }, 1000);
-  }
   function vibrate(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
   function alertHost(name) {
     beep();
     vibrate([200, 100, 200, 100, 200]);
-    sysNotify("Player joined your room", name + " is in. Open eFootball and start the match.", "join");
     if (!document.hidden) return;
     var n = 0;
     clearInterval(titleTimer);
@@ -438,21 +414,6 @@ input[type=text]:focus, select:focus { border-color: var(--info); outline: none;
       if (!document.hidden || n > 60) { clearInterval(titleTimer); document.title = baseTitle; }
     }, 1000);
   }
-  function alertNewRoom(d) {
-    if (!alertsOn) return;
-    var f = $("levelFilter").value;
-    if (f !== "all" && levelOf(d) !== "Any level" && levelOf(d) !== f) return;
-    var now = Date.now();
-    if (now - lastRoomAlert < 15000) return;
-    lastRoomAlert = now;
-    var line = d.style + " \u00b7 " + levelOf(d);
-    toast("New room from " + d.hostTag + " (" + line + "). Grab the code before it expires.", "good");
-    chime();
-    vibrate([150, 80, 150]);
-    sysNotify("New eFootball room open", d.hostTag + " \u00b7 " + line, "room");
-    flashTitle("New room open");
-  }
-
   /* While a host waits: keep the screen awake and the tab active so the join alert is not missed */
   async function holdScreen(on) {
     try {
@@ -475,23 +436,6 @@ input[type=text]:focus, select:focus { border-color: var(--info); outline: none;
         keepNode.o.stop(); keepNode.g.disconnect(); keepNode = null;
       }
     } catch (e) { keepNode = null; }
-  }
-
-  /* Alerts for new rooms (player's choice, saved on this device) */
-  function refreshAlertBtn() {
-    $("alertBtn").textContent = alertsOn ? "Alerts: on" : "Alerts: off";
-    $("alertBtn").setAttribute("aria-pressed", alertsOn ? "true" : "false");
-  }
-  async function enableAlerts() {
-    ensureAudio();
-    var res = "unsupported";
-    try {
-      if ("Notification" in window) res = Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission;
-    } catch (e) {}
-    alertsOn = true; store.set("sl_alerts", "1"); refreshAlertBtn();
-    chime();
-    if (res === "granted") toast("Alerts on. You'll be notified when a room opens while Squadlink stays open in a tab.", "good");
-    else toast("Alerts on with sound and vibration. Your browser isn't allowing system notifications here.", "warn");
   }
 
   /* Copy helpers */
@@ -662,7 +606,11 @@ input[type=text]:focus, select:focus { border-color: var(--info); outline: none;
   async function createRoom(e) {
     e.preventDefault();
     var err = $("formErr"); err.hidden = true;
-    if (!db || busy) return;
+    if (busy) return;
+    if (!db) {
+      err.textContent = "The lobby database isn't connected, so rooms can't be posted. Check the Firebase settings in index.html.";
+      err.hidden = false; return;
+    }
     if (!requireTag()) return;
     var code = $("code").value.trim();
     if (!/^[A-Za-z0-9-]{3,16}$/.test(code)) {
@@ -756,13 +704,11 @@ input[type=text]:focus, select:focus { border-color: var(--info); outline: none;
   /* Live data */
   function onSnap(snap) {
     var definitive = !snap.metadata.fromCache;
-    var wasLoaded = loaded;
     rooms = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })
       .filter(function (r) { return typeof r.expiresAt === "number" && typeof r.createdAt === "number" && r.code && r.hostTag; });
     snap.docChanges().forEach(function (ch) {
       if (ch.type === "removed") return;
       var d = ch.doc.data();
-      if (ch.type === "added" && wasLoaded && !ch.doc.metadata.hasPendingWrites && d.hostId !== myId && d.status === "open" && d.expiresAt > Date.now()) alertNewRoom(d);
       if (d.hostId !== myId || d.status !== "joined") return;
       var k = ch.doc.id + ":" + d.joinedId;
       if (notified.has(k)) return;
@@ -803,8 +749,6 @@ input[type=text]:focus, select:focus { border-color: var(--info); outline: none;
     $("wtag").value = username;
     $("wtag").removeAttribute("aria-invalid");
     $("wErr").hidden = true;
-    $("alertForm").hidden = true;
-    $("welcomeForm").hidden = false;
     $("app").inert = true;
     $("nameModal").hidden = false;
     setTimeout(function () { $("wtag").focus(); }, 0);
@@ -812,13 +756,6 @@ input[type=text]:focus, select:focus { border-color: var(--info); outline: none;
   function closeName() {
     $("nameModal").hidden = true;
     $("app").inert = false;
-    $("alertForm").hidden = true;
-    $("welcomeForm").hidden = false;
-  }
-  function showAlertStep() {
-    $("welcomeForm").hidden = true;
-    $("alertForm").hidden = false;
-    setTimeout(function () { $("aYes").focus(); }, 0);
   }
   function saveWelcome(e) {
     e.preventDefault();
@@ -831,8 +768,54 @@ input[type=text]:focus, select:focus { border-color: var(--info); outline: none;
     }
     username = v;
     store.set("sl_tag", v);
-    if (store.get("sl_alerts") !== null) { closeName(); toast("Username saved. Host a room or join one below.", "good"); }
-    else showAlertStep();
+    closeName();
+    toast("Username saved. Host a room or join one below.", "good");
+  }
+
+  /* Database: Firebase Firestore. Settings come from the SQUADLINK_FIREBASE block near the top of this file. */
+  function connectDb() {
+    var cfg = window.SQUADLINK_FIREBASE || {};
+    if (!cfg.apiKey || !cfg.projectId || /^PASTE/.test(cfg.apiKey) || /^PASTE/.test(cfg.projectId)) {
+      setNote("Squadlink isn't connected to a database yet. Add your Firebase settings to index.html (see README).", "err");
+      return null;
+    }
+    if (!window.firebase || !firebase.firestore) {
+      setNote("Couldn't load Firebase. Check your connection and reload.", "err");
+      return null;
+    }
+    try {
+      if (!firebase.apps.length) firebase.initializeApp(cfg);
+      var fs = firebase.firestore();
+      return {
+        collection: function (name) { return fs.collection(name); },
+        doc: function (path) {
+          var ref = fs.doc(path);
+          return {
+            get: function () { return ref.get(); },
+            set: function (d) { return ref.set(d); },
+            update: function (d) { return ref.update(d); },
+            delete: function () { return ref.delete(); },
+            /* short lock so two players can't take the same room at once */
+            acquire: async function (o) {
+              var got = true;
+              try {
+                await fs.runTransaction(async function (tx) {
+                  var s = await tx.get(ref);
+                  if (!s.exists) return;
+                  var l = (s.data() || {})._lease;
+                  if (l && l.until > Date.now() && l.holder !== o.holder) { got = false; return; }
+                  tx.update(ref, { _lease: { holder: o.holder, until: Date.now() + o.ttlMs } });
+                });
+              } catch (e) { got = false; }
+              return { acquired: got };
+            }
+          };
+        }
+      };
+    } catch (e) {
+      setNote("Couldn't start the database. Check your Firebase settings in index.html.", "err");
+      return null;
+    }
   }
 
   async function init() {
@@ -846,20 +829,12 @@ input[type=text]:focus, select:focus { border-color: var(--info); outline: none;
     $("wCancel").addEventListener("click", closeName);
     $("changeName").addEventListener("click", openName);
     baseTitle = document.title || "Squadlink";
-    alertsOn = store.get("sl_alerts") === "1";
-    refreshAlertBtn();
-    $("alertBtn").addEventListener("click", function () {
-      if (alertsOn) { alertsOn = false; store.set("sl_alerts", "0"); refreshAlertBtn(); toast("Alerts off.", "good"); }
-      else enableAlerts();
-    });
-    $("aYes").addEventListener("click", async function () { await enableAlerts(); closeName(); });
-    $("aNo").addEventListener("click", function () { store.set("sl_alerts", "0"); refreshAlertBtn(); closeName(); toast("Username saved. Host a room or join one below.", "good"); });
     $("jumpHost").addEventListener("click", function () { var c = $("code"); c.scrollIntoView({ block: "center" }); c.focus(); });
     document.addEventListener("pointerdown", ensureAudio, { passive: true });
     document.addEventListener("visibilitychange", function () {
       if (!document.hidden) { ensureAudio(); holdScreen(hostingWait); }
     });
-    $("nameModal").addEventListener("keydown", function (e) { if (e.key === "Escape" && (username || !$("alertForm").hidden)) closeName(); });
+    $("nameModal").addEventListener("keydown", function (e) { if (e.key === "Escape" && username) closeName(); });
     $("wtag").addEventListener("input", function () { $("wtag").removeAttribute("aria-invalid"); $("wErr").hidden = true; });
     $("hostForm").addEventListener("submit", createRoom);
     $("levelFilter").addEventListener("change", render);
@@ -868,22 +843,12 @@ input[type=text]:focus, select:focus { border-color: var(--info); outline: none;
     if (!myId) { myId = "g" + Math.random().toString(36).slice(2, 10); store.set("sl_uid", myId); }
     render();
 
-    var c = window.claude;
-    if (!c || !c.use) { setNote("The lobby connects when this page is opened from its Claude link."); return; }
-    try { db = await c.use("db"); } catch (e) { db = null; }
-    if (!db) { setNote("The lobby can't connect in this view. Open the shared link in Claude to host or join."); render(); return; }
-    try {
-      var u = await c.use("user");
-      if (u) {
-        var id = await u.id(); if (id) myId = id;
-        var cw = await u.can("data.write"); if (cw === false) canWrite = false;
-      }
-    } catch (e) {}
-    if (!canWrite) { setNote("You can browse rooms. To host or join, ask the owner for Contributor access.", "ro"); $("post").disabled = true; }
+    db = connectDb();
+    if (!db) { render(); return; }
 
     setTimeout(function () { if (!loaded) setNote("Still trying to reach the lobby. Rooms shown may be out of date.", "slow"); }, 10000);
-    db.collection("rooms").onSnapshot(onSnap, function () {
-      setNote("The lobby connection dropped. Reopen the page to reconnect.", "err");
+    db.collection("rooms").onSnapshot(onSnap, function (err) {
+      setNote("Couldn't reach the lobby" + (err && err.code ? " (" + err.code + ")" : "") + ". Check your Firestore rules and Firebase settings, then reload.", "err");
     });
     db.collection("flags").onSnapshot(onFlagSnap, function () {});
     setInterval(tick, 1000);
@@ -891,5 +856,5 @@ input[type=text]:focus, select:focus { border-color: var(--info); outline: none;
   init();
 })();
 </script>
-
-</body></html>
+</body>
+</html>
