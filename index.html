@@ -10,45 +10,62 @@ img{max-width:100%}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 </style>
 <title>Squadlink</title>
-<meta name="theme-color" content="#0E1120">
+<meta name="theme-color" content="#06110C">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-512.png">
 <link rel="apple-touch-icon" href="icon-512.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Squadlink">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
+<meta name="description" content="Post your eFootball room code and get a player in minutes. Codes stay up for 2 or 5 minutes, so everyone you meet is online right now.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Squadlink">
+<meta property="og:title" content="Squadlink: find an eFootball match right now">
+<meta property="og:description" content="Post your room code. Codes stay up for 2 or 5 minutes, so the players you meet are online right now.">
+<meta property="og:url" content="https://squadlink-a7cfc.web.app/">
+<meta property="og:image" content="https://squadlink-a7cfc.web.app/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Squadlink: Find a match. Share the code. Kick off.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Squadlink: find an eFootball match right now">
+<meta name="twitter:description" content="Post your room code. Codes stay up for 2 or 5 minutes, so the players you meet are online right now.">
+<meta name="twitter:image" content="https://squadlink-a7cfc.web.app/og-image.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
 <style>
+/* Squadlink look: night-match pitch. Chalk lines, mown stripes, scoreboard clocks, match-ticket cards. */
 :root {
-  --bg: #0E1120;
-  --surface: #171B2F;
-  --surface-2: #1F2440;
-  --line: #2C3354;
-  --fg: #EDEFFB;
-  --muted: #9BA2C6;
-  --accent: #FF6A3D;
-  --accent-fg: #1B0A04;
-  --info: #7C8CFF;
-  --good: #38D6A0;
+  --bg: #06110C;
+  --surface: #0C1D14;
+  --surface-2: #12301F;
+  --line: #24513A;
+  --chalk: rgb(234 246 230 / .16);
+  --fg: #EAF6E6;
+  --muted: #8DB39A;
+  --accent: #C8FF2E;
+  --accent-fg: #0A1A06;
+  --info: #4FD8E8;
+  --good: #4ADE80;
   --warn: #FFC857;
-  --bad: #FF6384;
-  --font-display: 'Chakra Petch', 'Segoe UI', system-ui, sans-serif;
+  --bad: #FF6B6B;
+  --font-display: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
   --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --r: 6px;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
-    --bg: #F3F4FA; --surface: #FFFFFF; --surface-2: #E9ECF8; --line: #D5D9EE;
-    --fg: #14173A; --muted: #575E86; --accent: #D13F0F; --accent-fg: #FFFFFF;
-    --info: #3B4BD6; --good: #0B8A5F; --warn: #8A5F00; --bad: #C92A52;
+    --bg: #EEF5E8; --surface: #FFFFFF; --surface-2: #E1EDD8; --line: #B3CDA5; --chalk: rgb(15 36 21 / .14);
+    --fg: #0F2415; --muted: #46644E; --accent: #2E7D12; --accent-fg: #FFFFFF;
+    --info: #0A7686; --good: #1B7F3A; --warn: #8A5F00; --bad: #C23B3B;
     color-scheme: light;
   }
 }
 :root[data-theme="light"] {
-  --bg: #F3F4FA; --surface: #FFFFFF; --surface-2: #E9ECF8; --line: #D5D9EE;
-  --fg: #14173A; --muted: #575E86; --accent: #D13F0F; --accent-fg: #FFFFFF;
-  --info: #3B4BD6; --good: #0B8A5F; --warn: #8A5F00; --bad: #C92A52;
+  --bg: #EEF5E8; --surface: #FFFFFF; --surface-2: #E1EDD8; --line: #B3CDA5; --chalk: rgb(15 36 21 / .14);
+  --fg: #0F2415; --muted: #46644E; --accent: #2E7D12; --accent-fg: #FFFFFF;
+  --info: #0A7686; --good: #1B7F3A; --warn: #8A5F00; --bad: #C23B3B;
   color-scheme: light;
 }
 
@@ -64,39 +81,42 @@ button, input, select { font: inherit; color: inherit; }
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
 
+/* Hero: the top of a pitch, with mown stripes, halfway line and centre circle */
 .hero {
   position: relative; overflow: hidden;
   background:
-    radial-gradient(420px 220px at 10% 0%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 70%),
-    repeating-linear-gradient(90deg, transparent 0 56px, color-mix(in srgb, var(--fg) 3%, transparent) 56px 112px),
-    linear-gradient(160deg, var(--surface-2), var(--bg) 72%);
-  border-bottom: 1px solid var(--line);
+    radial-gradient(520px 260px at 0% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+    repeating-linear-gradient(90deg, transparent 0 48px, color-mix(in srgb, var(--accent) 5%, transparent) 48px 96px),
+    linear-gradient(180deg, var(--surface-2), var(--bg));
+  border-bottom: 2px solid var(--line);
   margin-top: calc(-1 * env(safe-area-inset-top, 0px));
   padding-top: calc(env(safe-area-inset-top, 0px) + 18px);
-  padding-bottom: 24px;
+  padding-bottom: 26px;
 }
-.hero::before { content: ""; position: absolute; right: -70px; top: 50%; width: 240px; height: 240px; border: 2px solid var(--line); border-radius: 50%; transform: translateY(-50%); opacity: .8; }
-.hero::after { content: ""; position: absolute; right: 49px; top: 0; bottom: 0; width: 2px; background: var(--line); opacity: .8; }
+.hero::before { content: ""; position: absolute; right: -60px; top: 50%; width: 250px; height: 250px; border: 2px solid var(--chalk); border-radius: 50%; transform: translateY(-50%); }
+.hero::after { content: ""; position: absolute; right: 65px; top: 0; bottom: 0; width: 2px; background: var(--chalk); }
 .hero .wrap { position: relative; z-index: 1; display: grid; gap: 14px; justify-items: start; }
-.brand { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 700; font-size: 18px; letter-spacing: .04em; }
+.brand { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 800; font-size: 22px; letter-spacing: .12em; text-transform: uppercase; }
 .mark { position: relative; width: 30px; height: 18px; }
 .mark::before, .mark::after { content: ""; position: absolute; top: 0; width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--accent); }
 .mark::before { left: 0; }
 .mark::after { right: 0; border-color: var(--info); }
-h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(28px, 7vw, 44px); line-height: 1.05; text-wrap: balance; max-width: 16ch; }
+h1 { font-family: var(--font-display); font-weight: 800; font-style: italic; text-transform: uppercase; font-size: clamp(38px, 10vw, 66px); line-height: .95; letter-spacing: .01em; text-wrap: balance; max-width: 13ch; }
+h1 em { font-style: italic; color: var(--accent); }
 .lede { color: var(--muted); max-width: 44ch; }
 .games { display: flex; gap: 8px; flex-wrap: wrap; }
-.chip { display: inline-flex; align-items: center; min-height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); font-weight: 600; font-size: 13px; }
+.chip { display: inline-flex; align-items: center; min-height: 30px; padding: 0 12px; border-radius: 3px; border: 1px solid var(--line); font-family: var(--font-display); font-weight: 700; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; }
 .chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
-.chip.soon { border-style: dashed; color: var(--muted); font-weight: 500; }
+.chip.soon { border-style: dashed; color: var(--muted); font-weight: 600; }
 .live { display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 14px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); flex: none; }
 @media (prefers-reduced-motion: no-preference) {
   .dot.pulse { animation: pulse 1.8s ease-in-out infinite; }
-  @keyframes pulse { 50% { opacity: .35; } }
+  @keyframes pulse { 50% { opacity: .3; } }
   .skel { animation: shimmer 1.4s linear infinite; }
   @keyframes shimmer { to { background-position: -200% 0; } }
-  .btn { transition: transform .08s ease, filter .15s ease, border-color .15s ease; }
+  .btn { transition: transform .08s ease, box-shadow .08s ease, filter .15s ease, border-color .15s ease; }
+  .btn.primary:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 0 0 var(--key); }
   .btn:active:not(:disabled) { transform: scale(.97); }
   .toast { animation: rise .25s ease-out; }
   @keyframes rise { from { transform: translateY(10px); opacity: 0; } }
@@ -106,48 +126,51 @@ main.wrap { padding-block: 20px 40px; display: grid; gap: 20px; }
 .layout { display: grid; gap: 24px; }
 .col { display: grid; gap: 12px; align-content: start; min-width: 0; }
 @media (min-width: 880px) { .layout { grid-template-columns: minmax(0, 380px) minmax(0, 1fr); align-items: start; } }
-h2 { font-family: var(--font-display); font-weight: 600; font-size: 19px; letter-spacing: .02em; }
-.card, .room { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; box-shadow: inset 0 1px 0 color-mix(in srgb, var(--fg) 7%, transparent); }
-label, legend { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; padding: 0; }
+
+h2 { font-family: var(--font-display); font-weight: 800; font-size: 26px; letter-spacing: .06em; text-transform: uppercase; display: flex; align-items: center; gap: 10px; }
+h2::before { content: ""; width: 10px; height: 22px; background: var(--accent); transform: skewX(-14deg); flex: none; }
+
+/* Panels: tactics-board cards with chalk corner marks */
+.card, .room { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; }
+.card::before, .room::before { content: ""; position: absolute; top: -1px; left: -1px; width: 14px; height: 14px; border-top: 3px solid var(--accent); border-left: 3px solid var(--accent); border-top-left-radius: var(--r); pointer-events: none; }
+label, legend { display: block; font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; padding: 0; }
 input[type=text], select {
   width: 100%; min-height: 46px; padding: 0 12px; font-size: 16px;
-  background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r);
 }
 input[aria-invalid="true"] { border-color: var(--bad); }
 .hint { font-size: 13px; color: var(--muted); margin-top: 6px; }
-.you { display: grid; gap: 0; }
-.greet { font-family: var(--font-display); font-weight: 600; font-size: 20px; margin-bottom: 12px; overflow-wrap: anywhere; }
 form.card { display: grid; gap: 14px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface-2); }
-.seg label { margin: 0; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--surface-2); }
+.seg label { margin: 0; letter-spacing: 0; text-transform: none; }
 .seg input { position: absolute; opacity: 0; pointer-events: none; }
 .seg span { display: flex; align-items: center; justify-content: center; min-height: 44px; font-size: 15px; font-weight: 600; color: var(--muted); cursor: pointer; }
-.seg input:checked + span { background: var(--info); color: var(--bg); }
+.seg input:checked + span { background: var(--accent); color: var(--accent-fg); }
 .seg input:focus-visible + span { outline: 2px solid var(--fg); outline-offset: -4px; }
 .err { color: var(--bad); font-size: 14px; }
 
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: 10px; border: 1px solid transparent; font-weight: 600; font-size: 15px; cursor: pointer; text-decoration: none; text-align: center; }
-.btn.primary { background: var(--accent); color: var(--accent-fg); }
+.btn { --key: color-mix(in srgb, var(--accent) 45%, #000); display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: var(--r); border: 1px solid transparent; font-family: var(--font-display); font-weight: 700; font-size: 18px; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; text-decoration: none; text-align: center; }
+.btn.primary { background: var(--accent); color: var(--accent-fg); box-shadow: 0 3px 0 var(--key); }
 .btn.ghost { background: transparent; border-color: var(--line); color: var(--fg); }
-.btn.quiet { background: transparent; color: var(--muted); font-weight: 500; min-height: 40px; }
-.btn.sm { min-height: 34px; padding: 0 14px; font-size: 13px; border-radius: 999px; }
+.btn.quiet { background: transparent; color: var(--muted); font-weight: 600; min-height: 40px; }
+.btn.sm { min-height: 34px; padding: 0 14px; font-size: 15px; border-radius: 4px; }
 .share-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.mini { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.mini { font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
-.tag { font-size: 12px; font-weight: 600; line-height: 1; padding: 5px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); }
+.tag { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; line-height: 1; padding: 5px 8px; border-radius: 3px; background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 @media (hover: hover) {
-  .btn.primary:hover:not(:disabled) { filter: brightness(1.1); }
-  .btn.ghost:hover:not(:disabled) { border-color: var(--info); }
+  .btn.primary:hover:not(:disabled) { filter: brightness(1.08); }
+  .btn.ghost:hover:not(:disabled) { border-color: var(--accent); }
 }
-input[type=text]:focus, select:focus { border-color: var(--info); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--info) 28%, transparent); }
+input[type=text]:focus, select:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent); }
 .btns { display: flex; flex-wrap: wrap; gap: 10px; }
 .btns .btn { flex: 1 1 150px; }
 
-.note { padding: 12px 14px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); font-size: 14px; }
-.how summary { cursor: pointer; font-family: var(--font-display); font-weight: 600; font-size: 17px; }
+.note { padding: 12px 14px; border-radius: var(--r); background: var(--surface-2); border: 1px solid var(--line); border-left: 4px solid var(--warn); font-size: 14px; }
+.how summary { cursor: pointer; font-family: var(--font-display); font-weight: 800; font-size: 20px; letter-spacing: .06em; text-transform: uppercase; }
 .how ol { margin: 12px 0 0; padding-left: 20px; display: grid; gap: 8px; }
 .how .hint { margin-top: 10px; }
 
@@ -157,30 +180,35 @@ input[type=text]:focus, select:focus { border-color: var(--info); outline: none;
 .room { display: grid; gap: 12px; min-width: 0; }
 .room-top { display: flex; align-items: center; gap: 12px; }
 .grow { flex: 1; }
-.avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; font-family: var(--font-display); font-weight: 700; font-size: 17px; color: #fff; box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--line); }
+.avatar { width: 40px; height: 40px; border-radius: 6px; display: grid; place-items: center; flex: none; font-family: var(--font-display); font-weight: 800; font-size: 22px; color: #fff; transform: skewX(-6deg); box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--line); }
 .who { display: grid; min-width: 0; flex: 1; }
 .who strong { overflow-wrap: anywhere; }
 .meta { color: var(--muted); font-size: 13px; }
-.time { font-family: var(--font-mono); font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); }
+
+/* Scoreboard clock */
+.time { font-family: var(--font-mono); font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; padding: 4px 10px; border-radius: 4px; background: #000; color: var(--accent); border: 1px solid var(--line); letter-spacing: .04em; }
 .time.low { color: var(--bad); }
-.meter { height: 4px; border-radius: 999px; background: var(--line); overflow: hidden; }
-.meter i { display: block; height: 100%; width: 100%; background: var(--accent); border-radius: 999px; }
+.meter { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.meter i { display: block; height: 100%; width: 100%; background: var(--accent); }
 .meter i.low { background: var(--bad); }
-.ticket { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+
+/* Room code as a match ticket */
+.ticket { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
 .ticket-main { display: grid; gap: 2px; padding: 10px 14px; min-width: 0; }
-.code { font-family: var(--font-mono); font-weight: 700; font-size: 22px; letter-spacing: .08em; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
-.ticket .copy { position: relative; min-width: 92px; min-height: 0; padding: 0 16px; border: 0; border-left: 1px dashed var(--line); border-radius: 0; background: transparent; color: var(--info); }
-.ticket .copy::before, .ticket .copy::after { content: ""; position: absolute; left: -9px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); }
-.ticket .copy::before { top: -9px; }
-.ticket .copy::after { bottom: -9px; }
-.state { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.code { font-family: var(--font-mono); font-weight: 700; font-size: 24px; letter-spacing: .1em; color: var(--accent); overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+.ticket .copy { position: relative; min-width: 104px; min-height: 0; padding: 0 14px; border: 0; border-left: 2px dashed var(--line); border-radius: 0; background: transparent; color: var(--info); font-size: 16px; line-height: 1.1; }
+.ticket .copy::before, .ticket .copy::after { content: ""; position: absolute; left: -10px; width: 18px; height: 18px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); }
+.ticket .copy::before { top: -10px; }
+.ticket .copy::after { bottom: -10px; }
+.state { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .state.good { color: var(--good); }
 .room.joined { border-color: var(--good); background: linear-gradient(180deg, color-mix(in srgb, var(--good) 14%, var(--surface)), var(--surface) 65%); }
+.room.joined::before { border-color: var(--good); }
 .skel { min-height: 150px; background: linear-gradient(100deg, var(--surface) 30%, var(--surface-2) 50%, var(--surface) 70%); background-size: 200% 100%; }
-.room h3 { font-family: var(--font-display); font-weight: 600; font-size: 18px; overflow-wrap: anywhere; }
+.room h3 { font-family: var(--font-display); font-weight: 800; font-size: 24px; letter-spacing: .03em; text-transform: uppercase; overflow-wrap: anywhere; }
 .muted { color: var(--muted); }
-.empty { border: 1px dashed var(--line); border-radius: 14px; padding: 22px 16px; display: grid; gap: 8px; justify-items: start; }
-.empty strong { font-family: var(--font-display); font-size: 17px; }
+.empty { border: 2px dashed var(--line); border-radius: var(--r); padding: 22px 16px; display: grid; gap: 8px; justify-items: start; }
+.empty strong { font-family: var(--font-display); font-size: 22px; letter-spacing: .04em; text-transform: uppercase; }
 .empty p { color: var(--muted); max-width: 44ch; }
 .welcome { display: grid; gap: 14px; padding: 20px; max-width: 520px; }
 .sr { position: fixed; left: -9999px; top: 0; font-size: 16px; }
@@ -192,20 +220,143 @@ input[type=text]:focus, select:focus { border-color: var(--info); outline: none;
 @media (min-width: 880px) { .cta { display: none; } }
 .modal { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center;
   padding: 16px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px));
-  background: color-mix(in srgb, var(--bg) 80%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-.modal .welcome { width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; box-shadow: 0 20px 60px rgb(0 0 0 / .4); }
+  background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.modal .welcome { width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; box-shadow: 0 20px 60px rgb(0 0 0 / .45); }
 .modal[hidden], .modal [hidden] { display: none !important; }
 .foot { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 12px; }
 
 #toasts { position: fixed; left: 0; right: 0; bottom: 0; display: grid; gap: 8px; justify-items: center; pointer-events: none; z-index: 20;
   padding: 0 max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
-.toast { pointer-events: auto; display: flex; align-items: flex-start; gap: 10px; width: 100%; max-width: 460px; padding: 12px 14px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgb(0 0 0 / .28); font-weight: 500; }
+.toast { pointer-events: auto; display: flex; align-items: flex-start; gap: 10px; width: 100%; max-width: 460px; padding: 12px 14px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 8px 24px rgb(0 0 0 / .35); font-weight: 500; }
 .toast::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; margin-top: 6px; background: var(--info); }
 .toast.good::before { background: var(--good); }
 .toast.warn::before { background: var(--warn); }
 .toast.bad::before { background: var(--bad); }
-.online { position: absolute; top: 0; right: max(16px, env(safe-area-inset-right, 0px)); display: inline-flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 12px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); font-size: 13px; font-weight: 600; }
+.online { position: absolute; top: 0; right: max(16px, env(safe-area-inset-right, 0px)); display: inline-flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 12px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--line); font-size: 13px; font-weight: 600; }
 .room.pick { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+
+/* ===== Upgrade layer: depth, light, motion ===== */
+::selection { background: var(--accent); color: var(--accent-fg); }
+html { scrollbar-color: var(--line) var(--bg); }
+body {
+  background:
+    radial-gradient(900px 520px at 100% 0%, color-mix(in srgb, var(--info) 8%, transparent), transparent 60%),
+    radial-gradient(700px 420px at 0% 100%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+/* film grain */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: 50; pointer-events: none; opacity: .045; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* hero: floodlight beams */
+.hero {
+  background:
+    conic-gradient(from 196deg at 88% -12%, transparent 0 14deg, color-mix(in srgb, var(--accent) 16%, transparent) 24deg, transparent 40deg),
+    conic-gradient(from 214deg at 70% -18%, transparent 0 10deg, color-mix(in srgb, var(--info) 10%, transparent) 20deg, transparent 34deg),
+    radial-gradient(520px 260px at 0% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+    repeating-linear-gradient(90deg, transparent 0 48px, color-mix(in srgb, var(--accent) 5%, transparent) 48px 96px),
+    linear-gradient(180deg, var(--surface-2), var(--bg));
+}
+h1 em { text-shadow: 0 0 30px color-mix(in srgb, var(--accent) 40%, transparent); }
+.mark::before { box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 45%, transparent); }
+.mark::after { box-shadow: 0 0 14px color-mix(in srgb, var(--info) 45%, transparent); }
+.chip.on { box-shadow: 0 0 18px -4px color-mix(in srgb, var(--accent) 70%, transparent); }
+
+/* panels */
+.card, .room {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--fg) 4%, var(--surface)), var(--surface) 55%);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--fg) 6%, transparent) inset, 0 12px 28px -18px rgb(0 0 0 / .55);
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.card::after, .room::after {
+  content: ""; position: absolute; right: -1px; bottom: -1px; width: 14px; height: 14px; pointer-events: none;
+  border-right: 3px solid var(--line); border-bottom: 3px solid var(--line); border-bottom-right-radius: var(--r);
+}
+@media (hover: hover) {
+  #list .room:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); box-shadow: 0 16px 34px -16px rgb(0 0 0 / .7), 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent); }
+}
+.room.joined { box-shadow: 0 0 44px -14px color-mix(in srgb, var(--good) 55%, transparent), 0 12px 28px -18px rgb(0 0 0 / .55); }
+.room.joined::after { border-color: var(--good); }
+
+/* inputs */
+select {
+  appearance: none; -webkit-appearance: none; padding-right: 34px; cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 19px) 52%, calc(100% - 13px) 52%; background-size: 6px 6px; background-repeat: no-repeat;
+}
+input[type=text]::placeholder { color: color-mix(in srgb, var(--muted) 70%, transparent); }
+#code { font-family: var(--font-mono); letter-spacing: .08em; }
+
+/* buttons */
+.btn.primary { box-shadow: 0 3px 0 var(--key), 0 10px 26px -10px color-mix(in srgb, var(--accent) 65%, transparent); }
+.btn.ghost { background: color-mix(in srgb, var(--fg) 3%, transparent); }
+
+/* scoreboard + ticket */
+.time { color: #C8FF2E; background: linear-gradient(180deg, #000, #0A1A06); box-shadow: inset 0 0 12px rgb(200 255 46 / .12); text-shadow: 0 0 8px rgb(200 255 46 / .55); }
+.time.low { color: #FF6B6B; text-shadow: 0 0 8px rgb(255 107 107 / .6); box-shadow: inset 0 0 12px rgb(255 107 107 / .15); }
+.code { text-shadow: 0 0 18px color-mix(in srgb, var(--accent) 22%, transparent); }
+.ticket { background: linear-gradient(100deg, var(--surface-2), color-mix(in srgb, var(--accent) 6%, var(--surface-2))); }
+.ticket .copy { max-width: 124px; white-space: normal; text-wrap: balance; }
+.ticket .copy::before, .ticket .copy::after { background: var(--surface); }
+.meter { height: 5px; }
+
+/* how it works */
+.how summary { list-style: none; display: flex; align-items: center; justify-content: space-between; }
+.how summary::-webkit-details-marker { display: none; }
+.how summary::after { content: "+"; font-family: var(--font-mono); font-size: 22px; color: var(--accent); line-height: 1; }
+.how[open] summary::after { content: "\2212"; }
+.how ol { counter-reset: s; list-style: none; padding-left: 0; }
+.how li { counter-increment: s; position: relative; padding-left: 38px; }
+.how li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 4px; background: var(--accent); color: var(--accent-fg); font-family: var(--font-display); font-weight: 800; font-size: 16px; transform: skewX(-8deg); }
+
+/* modal + toast polish */
+.modal { background: radial-gradient(600px 400px at 50% 40%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%), color-mix(in srgb, var(--bg) 84%, transparent); }
+.toast { border-left: 3px solid var(--info); }
+.toast.good { border-left-color: var(--good); }
+.toast.warn { border-left-color: var(--warn); }
+.toast.bad { border-left-color: var(--bad); }
+.empty { background: repeating-linear-gradient(135deg, transparent 0 14px, color-mix(in srgb, var(--fg) 2.5%, transparent) 14px 28px); }
+.online { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+
+/* motion */
+@media (prefers-reduced-motion: no-preference) {
+  .dot.pulse { animation: ring 1.8s ease-out infinite; }
+  @keyframes ring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--good) 65%, transparent); } 100% { box-shadow: 0 0 0 9px transparent; } }
+  #list .room:not(.skel), #myRoom .room, #matched .room { animation: cardIn .38s cubic-bezier(.2,.7,.2,1) both; }
+  #list .room:nth-child(2) { animation-delay: .05s; } #list .room:nth-child(3) { animation-delay: .1s; }
+  #list .room:nth-child(4) { animation-delay: .15s; } #list .room:nth-child(n+5) { animation-delay: .2s; }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(10px) scale(.985); } }
+  .meter i { background: repeating-linear-gradient(115deg, var(--accent) 0 10px, color-mix(in srgb, var(--accent) 72%, #fff) 10px 20px); background-size: 28px 100%; animation: stripes 1s linear infinite; transition: width 1s linear; }
+  .meter i.low { background: repeating-linear-gradient(115deg, var(--bad) 0 10px, color-mix(in srgb, var(--bad) 70%, #fff) 10px 20px); background-size: 28px 100%; }
+  @keyframes stripes { to { background-position: 28px 0; } }
+  .time.low { animation: blink 1s steps(2, jump-none) infinite; }
+  @keyframes blink { 50% { opacity: .55; } }
+  .modal:not([hidden]) .welcome { animation: pop .3s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes pop { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+  .toast { animation: toastIn .35s cubic-bezier(.2,.9,.3,1.2) both; }
+  @keyframes toastIn { from { transform: translateY(18px) scale(.96); opacity: 0; } }
+  .hero::before { animation: spin 90s linear infinite; }
+  @keyframes spin { to { transform: translateY(-50%) rotate(360deg); } }
+}
+@media (max-width: 420px) { h2 { font-size: 23px; } .code { font-size: 21px; } }
+
+/* settings, rematch, leaving rooms */
+#toasts { z-index: 40; }
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 6px 0; font-size: 15px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--fg); cursor: pointer; }
+.switch input { appearance: none; -webkit-appearance: none; flex: none; width: 48px; height: 28px; margin: 0; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); position: relative; cursor: pointer; transition: background .15s, border-color .15s; }
+.switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--muted); transition: transform .15s, background .15s; }
+.switch input:checked { background: var(--accent); border-color: var(--accent); }
+.switch input:checked::after { transform: translateX(20px); background: var(--accent-fg); }
+.room.invite { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent), 0 0 44px -12px color-mix(in srgb, var(--accent) 60%, transparent); }
+#list .room.leaving { pointer-events: none; overflow: hidden; animation: leave .55s ease forwards; }
+@keyframes leave {
+  0% { opacity: 1; max-height: 420px; }
+  55% { opacity: 0; transform: scale(.97); max-height: 420px; }
+  100% { opacity: 0; max-height: 0; padding-top: 0; padding-bottom: 0; margin-top: -12px; border-width: 0; }
+}
 </style>
 </head>
 <body>
@@ -213,7 +364,7 @@ input[type=text]:focus, select:focus { border-color: var(--info); outline: none;
   <div class="wrap">
     <div class="brand"><span class="mark" aria-hidden="true"></span><span>Squadlink</span></div>
     <span id="online" class="online" hidden><span class="dot pulse" aria-hidden="true"></span><span id="onlineN"></span></span>
-    <h1>Find a match. Share the code. Kick off.</h1>
+    <h1>Find a match. Share the code. <em>Kick off.</em></h1>
     <p class="lede">Post your game room code. It stays up for 2 or 5 minutes, so the players you meet are online right now.</p>
     <div class="games" role="list" aria-label="Games">
       <span class="chip on" role="listitem">eFootball</span>
@@ -230,7 +381,7 @@ input[type=text]:focus, select:focus { border-color: var(--info); outline: none;
     <summary>How it works</summary>
     <ol>
       <li>Hosting: create a room in eFootball and copy its code. Paste it here and post the room.</li>
-      <li>Joining: copy a code from Open rooms, enter it in eFootball, then tap "I've used the code".</li>
+      <li>Joining: tap "Copy &amp; open game" on a room. The code is copied and eFootball opens (on Android). Paste the code, then come back and tap "I've used the code".</li>
       <li>The host gets an alert the moment someone joins. Then you play.</li>
     </ol>
     <p class="hint">Codes expire after 2 or 5 minutes. If a code doesn't work, tap "Code didn't work" so others don't waste time.</p>
@@ -250,6 +401,7 @@ input[type=text]:focus, select:focus { border-color: var(--info); outline: none;
           <div><label for="style">Vibe</label><select id="style"></select></div>
           <div><label for="level">Skill level</label><select id="level"></select></div>
         </div>
+        <div><label for="platform">Platform</label><select id="platform"><option value="Mobile">Mobile</option><option disabled>Console (coming soon)</option></select></div>
         <fieldset>
           <legend>Code stays up for</legend>
           <div class="seg">
@@ -281,7 +433,7 @@ input[type=text]:focus, select:focus { border-color: var(--info); outline: none;
       </div>
     </section>
   </div>
-  <p class="foot"><button id="changeName" class="btn quiet sm" type="button">Change username</button><button id="install" class="btn quiet sm" type="button" hidden>Install app</button></p>
+  <p class="foot"><button id="openSettings" class="btn quiet sm" type="button">Alerts &amp; sound</button><button id="changeName" class="btn quiet sm" type="button">Change username</button><button id="install" class="btn quiet sm" type="button" hidden>Install app</button></p>
 </main>
 
 <div id="nameModal" class="modal" hidden>
@@ -296,6 +448,33 @@ input[type=text]:focus, select:focus { border-color: var(--info); outline: none;
     <div class="btns">
       <button class="btn primary" type="submit">Save and enter</button>
       <button id="wCancel" class="btn ghost" type="button" hidden>Cancel</button>
+    </div>
+  </form>
+</div>
+
+<div id="setModal" class="modal" hidden>
+  <form id="setForm" class="card welcome" role="dialog" aria-modal="true" aria-labelledby="sTitle">
+    <h2 id="sTitle">Alerts &amp; sound</h2>
+    <label class="switch"><span>Sounds</span><input type="checkbox" id="pSound"></label>
+    <label class="switch"><span>Vibration</span><input type="checkbox" id="pVibe"></label>
+    <div>
+      <label for="pLobby">Tell me when a new room opens</label>
+      <select id="pLobby">
+        <option value="off">Off</option>
+        <option value="any">Any level</option>
+        <option value="Beginner">Beginner</option>
+        <option value="Intermediate">Intermediate</option>
+        <option value="Advanced">Advanced</option>
+      </select>
+      <p class="hint">Works while Squadlink is open, even in another tab.</p>
+    </div>
+    <div>
+      <button id="pPush" class="btn ghost" type="button">Turn on push alerts</button>
+      <p class="hint">Push alerts tell you when someone joins your room, even if the app is closed.</p>
+    </div>
+    <div class="btns">
+      <button class="btn primary" type="submit">Done</button>
+      <button id="pTest" class="btn ghost" type="button">Test sound</button>
     </div>
   </form>
 </div>
@@ -329,6 +508,7 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
   var LEVELS = ["Any level", "Beginner", "Intermediate", "Advanced"];
   var KEEP_MS = 900000;      /* rooms stay in the database 15 min past expiry, then TTL removes them */
   var FLAG_KEEP_MS = 10800000;
+  var EF_PACKAGE = "jp.konami.pesam";  /* eFootball's Android package name. Change here if it ever differs. */
 
   var db = null, myId = null, canWrite = true, loaded = false, flagsLoaded = false, busy = false;
   var rooms = [], flagDocs = [], flags = new Map(), nextExpiry = Infinity, noteKind = "";
@@ -337,6 +517,10 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
   var linkId = (location.hash.match(/^#room=([\w-]+)/) || [])[1] || "", linkDone = false;
   var audioCtx = null, titleTimer = null, username = "", baseTitle = "Squadlink";
   var wakeLock = null, keepNode = null, hostingWait = false;
+  var prefs = { sound: true, vibe: true, lobby: "off" };
+  try { Object.assign(prefs, JSON.parse(store.get("sl_prefs") || "{}")); } catch (e) {}
+  function savePrefs() { store.set("sl_prefs", JSON.stringify(prefs)); }
+  var lastLobbyAt = 0, invited = new Set();
 
   function ts(ms) { return firebase.firestore.Timestamp.fromMillis(ms); }
 
@@ -386,8 +570,20 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
     return false;
   }
   function levelOf(r) { return r.level || "Any level"; }
-  function metaOf(r) { return r.style + " · " + levelOf(r); }
+  function metaOf(r) { return r.style + " · " + levelOf(r) + " · " + (r.platform || "Mobile"); }
   function tag(t) { return h("span", { class: "tag", text: t }); }
+  function reservedNow(r) { return !!(r.reservedFor && r.reservedUntil > Date.now()); }
+  function reduceMotion() { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }
+  function nextMatch(r) {
+    dismissed.add(r.id + ":" + r.joinedAt);
+    var lv = levelOf(r);
+    $("levelFilter").value = lv === "Any level" ? "all" : lv;
+    render();
+    var first = document.querySelector("#list .room:not(.skel):not(.leaving)");
+    $("openCol").scrollIntoView({ block: "start", behavior: "smooth" });
+    if (first) { first.classList.add("pick"); setTimeout(function () { first.classList.remove("pick"); }, 4000); }
+    else toast("No open rooms at your level yet. Turn on new-room alerts in Alerts & sound and we'll tell you.", "warn");
+  }
 
   /* Alerts for the host */
   function ensureAudio() {
@@ -397,6 +593,7 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
     } catch (e) {}
   }
   function beep() {
+    if (!prefs.sound) return;
     try {
       ensureAudio();
       if (!audioCtx) return;
@@ -412,7 +609,7 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
       });
     } catch (e) {}
   }
-  function vibrate(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+  function vibrate(p) { try { if (prefs.vibe && navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
   function alertHost(name) {
     beep();
     vibrate([200, 100, 200, 100, 200]);
@@ -425,6 +622,44 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
       if (n % 3 === 0) beep();
       if (!document.hidden || n > 60) { clearInterval(titleTimer); document.title = baseTitle; }
     }, 1000);
+  }
+  function tone(list, gap, vol) {
+    if (!prefs.sound) return;
+    try {
+      ensureAudio();
+      if (!audioCtx) return;
+      var t = audioCtx.currentTime;
+      list.forEach(function (f, i) {
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain(), st = t + i * gap;
+        o.type = "sine"; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, st);
+        g.gain.exponentialRampToValueAtTime(vol, st + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, st + gap + 0.08);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(st); o.stop(st + gap + 0.1);
+      });
+    } catch (e) {}
+  }
+  function chime() { tone([523, 784], 0.12, 0.25); }
+  function ping() { tone([880], 0.12, 0.18); }
+  function flashTitle(msg) {
+    if (!document.hidden) return;
+    var n = 0;
+    clearInterval(titleTimer);
+    titleTimer = setInterval(function () {
+      n++;
+      document.title = n % 2 ? msg : baseTitle;
+      if (!document.hidden || n > 30) { clearInterval(titleTimer); document.title = baseTitle; }
+    }, 1000);
+  }
+  function lobbyAlert(d) {
+    if (prefs.lobby === "off" || hostingWait) return;
+    if (prefs.lobby !== "any" && levelOf(d) !== "Any level" && levelOf(d) !== prefs.lobby) return;
+    if (Date.now() - lastLobbyAt < 8000) return;
+    lastLobbyAt = Date.now();
+    ping(); vibrate(60);
+    toast(d.hostTag + " just opened a room (" + levelOf(d) + ").", "good");
+    flashTitle(d.hostTag + " opened a room");
   }
   async function holdScreen(on) {
     try {
@@ -486,6 +721,23 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
     } catch (e) {}
   }
 
+  /* Open the eFootball app after a code is copied.
+     Android: an intent link that launches the app by package name.
+     iPhone and desktop: no public link exists for the game, so we only show a hint. */
+  function openGame() {
+    var ua = navigator.userAgent || "";
+    if (/android/i.test(ua)) {
+      toast("Code copied. Opening eFootball. Paste it in, then come back here.", "good");
+      setTimeout(function () {
+        location.href = "intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=" + EF_PACKAGE + ";end";
+      }, 350);
+    } else if (/iphone|ipad|ipod/i.test(ua)) {
+      toast("Code copied. Open eFootball and paste it in the room code box.", "good");
+    } else {
+      toast("Code copied. Open eFootball and paste it in the room code box.", "good");
+    }
+  }
+
   /* Copy helpers */
   function fallbackCopy(text) {
     try {
@@ -498,21 +750,24 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
       return !!ok;
     } catch (e) { return false; }
   }
-  function copyButton(getText, label, doneLabel, extra) {
+  function copyButton(getText, label, doneLabel, extra, onCopied) {
     var b = h("button", { class: "btn ghost " + (extra || ""), type: "button", text: label });
     function done(msg) { b.textContent = msg; setTimeout(function () { b.textContent = label; }, 1800); }
     b.addEventListener("click", async function () {
-      var text = getText();
-      try { await navigator.clipboard.writeText(text); done(doneLabel); return; } catch (e) {}
-      done(fallbackCopy(text) ? doneLabel : "Press and hold to copy");
+      var text = getText(), ok = false;
+      try { await navigator.clipboard.writeText(text); ok = true; } catch (e) { ok = fallbackCopy(text); }
+      done(ok ? doneLabel : "Press and hold to copy");
+      if (ok && onCopied) onCopied();
     });
     return b;
   }
-  function codeRow(code) {
+  function codeRow(code, launch) {
     var codeEl = h("code", { class: "code", text: code });
     return h("div", { class: "ticket" },
       h("div", { class: "ticket-main" }, h("span", { class: "mini", text: "Room code" }), codeEl),
-      copyButton(function () { return code; }, "Copy", "Copied", "copy"));
+      launch
+        ? copyButton(function () { return code; }, "Copy & open game", "Copied", "copy", openGame)
+        : copyButton(function () { return code; }, "Copy", "Copied", "copy"));
   }
   function meter(r) {
     return h("div", { class: "meter" }, h("i", { "data-meter": r.expiresAt, "data-total": r.minutes * 60000 }));
@@ -520,9 +775,10 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
   function timeEl(r) {
     return h("span", { class: "time", role: "timer", "data-exp": r.expiresAt, text: fmt(r.expiresAt - Date.now()) });
   }
-  function shareText(r) {
-    return "I'm hosting an eFootball room on Squadlink right now (" + r.style + ", " + levelOf(r) + "). Join before the code expires: " + LOBBY_URL + "#room=" + r.id;
+  function shareMsg(r) {
+    return "I'm hosting an eFootball room on Squadlink right now (" + r.style + ", " + levelOf(r) + ", " + (r.platform || "Mobile") + "). Join before the code expires.";
   }
+  function shareText(r) { return shareMsg(r) + " " + LOBBY_URL + "#room=" + r.id; }
 
   /* Flags ("Code didn't work") */
   function flagCount(r) {
@@ -538,11 +794,13 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
     var join = h("button", { class: "btn primary", type: "button", text: "I've used the code", onclick: function () { joinRoom(r); } });
     var bad = h("button", { class: "btn ghost", type: "button", text: "Code didn't work", onclick: function () { reportRoom(r); } });
     if (!canWrite || !db) { join.disabled = true; bad.disabled = true; }
-    return h("article", { class: "room" + (r.id === linkId ? " pick" : ""), id: "room-" + r.id },
+    var inv = reservedNow(r) && r.reservedFor === myId;
+    return h("article", { class: "room" + (r.id === linkId ? " pick" : "") + (inv ? " invite" : ""), id: "room-" + r.id },
+      inv ? h("span", { class: "state good" }, h("span", { class: "dot pulse", "aria-hidden": "true" }), "Rematch invite. Held for you.") : null,
       h("div", { class: "room-top" }, avatar(r.hostTag),
-        h("div", { class: "who" }, h("strong", { text: r.hostTag }), h("span", { class: "tags" }, tag(r.style), tag(levelOf(r)))),
+        h("div", { class: "who" }, h("strong", { text: r.hostTag }), h("span", { class: "tags" }, tag(r.style), tag(levelOf(r)), tag(r.platform || "Mobile"))),
         timeEl(r)),
-      meter(r), codeRow(r.code),
+      meter(r), codeRow(r.code, true),
       h("div", { class: "btns" }, join, bad));
   }
   function myRoomCard(r) {
@@ -550,11 +808,12 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
       return h("article", { class: "room joined" },
         h("span", { class: "state good" }, h("span", { class: "dot", "aria-hidden": "true" }), "Player joined"),
         h("h3", { text: r.joinedTag + " is in your room" }),
-        h("p", { class: "muted", text: "Open eFootball and start the match. After the game, tap Play again to post the same room for another player." }),
+        h("p", { class: "muted", text: "Open eFootball and start the match. After the game, tap Rematch to hold your room for the same player, or open it to anyone." }),
         codeRow(r.code),
         h("div", { class: "btns" },
-          h("button", { class: "btn primary", type: "button", text: "Play again", onclick: function () { playAgain(r); } }),
-          h("button", { class: "btn ghost", type: "button", text: "End room", onclick: function () { closeRoom(r.id); } })),
+          h("button", { class: "btn primary", type: "button", text: "Rematch " + r.joinedTag, onclick: function () { playAgain(r, true); } }),
+          h("button", { class: "btn ghost", type: "button", text: "Open to anyone", onclick: function () { playAgain(r, false); } }),
+          h("button", { class: "btn quiet", type: "button", text: "End room", onclick: function () { closeRoom(r.id); } })),
         h("p", { class: "hint", text: "If eFootball gave you a new code, tap End room and post it fresh." }));
     }
     return h("article", { class: "room" },
@@ -562,10 +821,14 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
         h("span", { class: "state" }, h("span", { class: "dot pulse", "aria-hidden": "true" }), "Waiting for a player"),
         h("span", { class: "grow" }), timeEl(r)),
       meter(r), codeRow(r.code),
+      reservedNow(r) ? h("p", { class: "hint", text: "Rematch invite sent to " + r.reservedTag + ". It opens to everyone after 30 seconds." }) : null,
       store.get("sl_push") ? null : h("button", { class: "btn ghost sm", type: "button", text: "Alert me when someone joins", onclick: enablePush }),
       h("p", { class: "mini", text: "Invite players" }),
       h("div", { class: "share-row" },
         h("a", { class: "btn ghost sm", href: "https://wa.me/?text=" + encodeURIComponent(shareText(r)), target: "_blank", rel: "noopener", text: "WhatsApp" }),
+        navigator.share ? h("button", { class: "btn ghost sm", type: "button", text: "Share…", onclick: function () {
+          navigator.share({ title: "Join my eFootball room", text: shareMsg(r), url: LOBBY_URL + "#room=" + r.id }).catch(function () {});
+        } }) : null,
         copyButton(function () { return LOBBY_URL + "#room=" + r.id; }, "Copy link", "Copied", "sm"),
         copyButton(function () { return shareText(r); }, "Copy for Discord", "Copied", "sm")),
       h("button", { class: "btn quiet", type: "button", text: "Close room", onclick: function () { closeRoom(r.id); } }));
@@ -575,8 +838,10 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
       h("span", { class: "state good" }, h("span", { class: "dot", "aria-hidden": "true" }), "You're in"),
       h("h3", { text: "Enter " + r.hostTag + "'s code in eFootball" }),
       h("p", { class: "muted", text: metaOf(r) + ". Once you're in the room, you're ready to play." }),
-      codeRow(r.code),
-      h("button", { class: "btn ghost", type: "button", text: "Done", onclick: function () { dismissed.add(r.id); render(); } }));
+      codeRow(r.code, true),
+      h("div", { class: "btns" },
+        h("button", { class: "btn primary", type: "button", text: "Find next match", onclick: function () { nextMatch(r); } }),
+        h("button", { class: "btn ghost", type: "button", text: "Done", onclick: function () { dismissed.add(r.id + ":" + r.joinedAt); render(); } })));
   }
   function emptyState(hasRoom, filteredOut) {
     var title = !loaded ? "Loading rooms…" : filteredOut ? "No rooms at this level right now" : "No open rooms yet";
@@ -591,19 +856,35 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
   function render() {
     var now = Date.now();
     var live = rooms.filter(function (r) { return r.status === "open" && r.expiresAt > now && flagCount(r) < 2; });
-    var others = live.filter(function (r) { return r.hostId !== myId && !flaggedByMe(r); });
+    var others = live.filter(function (r) { return r.hostId !== myId && !flaggedByMe(r) && (!reservedNow(r) || r.reservedFor === myId); });
     var f = $("levelFilter").value;
     var open = others.filter(function (r) { return f === "all" || levelOf(r) === "Any level" || levelOf(r) === f; })
-      .sort(function (a, b) { return b.createdAt - a.createdAt; });
+      .sort(function (a, b) {
+        var ai = reservedNow(a) && a.reservedFor === myId ? 1 : 0, bi = reservedNow(b) && b.reservedFor === myId ? 1 : 0;
+        return (bi - ai) || (b.createdAt - a.createdAt);
+      });
     var mine = rooms.find(function (r) { return r.hostId === myId && (r.status === "joined" || r.expiresAt > now); });
 
     $("count").textContent = !loaded ? "Checking the lobby…" :
       live.length ? live.length + (live.length === 1 ? " room open now" : " rooms open now") : "No rooms open right now";
 
-    var list = $("list"); list.replaceChildren();
+    var list = $("list");
+    var prevNodes = Array.from(list.children).filter(function (n) { return n.id && n.id.indexOf("room-") === 0; });
+    list.replaceChildren();
     if (!loaded) list.append(h("div", { class: "room skel", "aria-hidden": "true" }), h("div", { class: "room skel", "aria-hidden": "true" }));
     else if (open.length) open.forEach(function (r) { list.append(roomCard(r)); });
     else list.append(emptyState(!!mine, others.length > 0));
+    if (!reduceMotion() && loaded) {
+      var nowIds = new Set(open.map(function (r) { return "room-" + r.id; }));
+      prevNodes.forEach(function (n, i) {
+        if (nowIds.has(n.id)) return;
+        var g = n.cloneNode(true);
+        g.removeAttribute("id"); g.classList.add("leaving"); g.setAttribute("aria-hidden", "true");
+        g.querySelectorAll("button, a").forEach(function (x) { x.tabIndex = -1; });
+        list.insertBefore(g, list.children[Math.min(i, list.children.length)] || null);
+        setTimeout(function () { g.remove(); }, 600);
+      });
+    }
     if (linkId && loaded && !linkDone) {
       linkDone = true;
       var linked = document.getElementById("room-" + linkId);
@@ -621,11 +902,12 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
     if (mine) box.append(myRoomCard(mine));
 
     var mm = $("matched"); mm.replaceChildren();
-    rooms.filter(function (r) { return r.status === "joined" && r.joinedId === myId && !dismissed.has(r.id); })
+    rooms.filter(function (r) { return r.status === "joined" && r.joinedId === myId && !dismissed.has(r.id + ":" + r.joinedAt); })
       .forEach(function (r) { mm.append(matchedCard(r)); });
 
     nextExpiry = Infinity;
     open.concat(mine && mine.status === "open" ? [mine] : []).forEach(function (r) { nextExpiry = Math.min(nextExpiry, r.expiresAt); });
+    rooms.forEach(function (r) { if (r.reservedUntil > now) nextExpiry = Math.min(nextExpiry, r.reservedUntil); });
 
     var mineOpenAll = rooms.find(function (r) { return r.hostId === myId && r.status === "open" && r.expiresAt > now; });
     if (db && loaded && flagsLoaded && mineOpenAll && flagCount(mineOpenAll) >= 2 && !expiring.has(mineOpenAll.id)) {
@@ -683,7 +965,7 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
       await db.doc("rooms/" + myId).delete().catch(function () {});
       await db.doc("rooms/" + myId).set({
         game: "efootball", hostId: myId, hostTag: myTag(), code: code,
-        style: $("style").value, level: $("level").value,
+        style: $("style").value, level: $("level").value, platform: $("platform").value,
         minutes: mins, createdAt: now, expiresAt: now + mins * 60000, status: "open",
         expireAt: ts(now + mins * 60000 + KEEP_MS)
       });
@@ -707,10 +989,13 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
         var s = await tx.get(ref);
         var d = s.exists ? s.data() : null;
         if (!d || d.status !== "open" || d.expiresAt <= Date.now()) return null;
+        if (d.reservedFor && d.reservedUntil > Date.now() && d.reservedFor !== myId) return "reserved";
         tx.update(ref, { status: "joined", joinedId: myId, joinedTag: myTag(), joinedAt: Date.now() });
         return d;
       });
+      if (room === "reserved") { toast("That room is held for a rematch for a few more seconds. Try another one.", "warn"); return; }
       if (!room) { toast("That room just closed. Pick another one.", "warn"); return; }
+      chime(); vibrate([40, 60, 40]);
       toast("You're in. Enter " + room.hostTag + "'s code in eFootball.", "good");
     } catch (ex) {
       toast("Couldn't join that room. Check your connection and try again.", "bad");
@@ -728,20 +1013,23 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
     }
   }
 
-  async function playAgain(r) {
+  async function playAgain(r, rematch) {
     if (!db || busy) return;
     ensureAudio();
     busy = true;
     try {
       var now = Date.now();
       await db.doc("rooms/" + r.id).delete();
-      await db.doc("rooms/" + myId).set({
+      var doc = {
         game: "efootball", hostId: myId, hostTag: myTag() || r.hostTag, code: r.code,
-        style: r.style, level: levelOf(r), minutes: r.minutes,
+        style: r.style, level: levelOf(r), platform: r.platform || "Mobile", minutes: r.minutes,
         createdAt: now, expiresAt: now + r.minutes * 60000, status: "open",
         expireAt: ts(now + r.minutes * 60000 + KEEP_MS)
-      });
-      toast("Room posted again with the same code for " + r.minutes + " minutes.", "good");
+      };
+      var invite = !!(rematch && r.joinedId);
+      if (invite) { doc.reservedFor = r.joinedId; doc.reservedTag = r.joinedTag; doc.reservedUntil = now + 30000; }
+      await db.doc("rooms/" + myId).set(doc);
+      toast(invite ? "Rematch invite sent to " + r.joinedTag + ". Your room opens to everyone in 30 seconds if they don't take it." : "Room posted again with the same code for " + r.minutes + " minutes.", "good");
     } catch (ex) {
       toast("Couldn't post the room again. Try again.", "bad");
     } finally { busy = false; }
@@ -778,8 +1066,19 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
     snap.docChanges().forEach(function (ch) {
       if (ch.type === "removed") return;
       var d = ch.doc.data();
+      if (ch.type === "added" && loaded && !ch.doc.metadata.hasPendingWrites && d.hostId !== myId && d.status === "open" && d.expiresAt > Date.now()) {
+        if (d.reservedFor === myId && d.reservedUntil > Date.now()) {
+          var ik = ch.doc.id + ":" + d.reservedUntil;
+          if (!invited.has(ik)) {
+            invited.add(ik);
+            chime(); vibrate([60, 60, 60]);
+            toast(d.hostTag + " wants a rematch. Their room is held for you.", "good");
+            flashTitle(d.hostTag + " wants a rematch");
+          }
+        } else if (!(d.reservedFor && d.reservedUntil > Date.now())) lobbyAlert(d);
+      }
       if (d.hostId !== myId || d.status !== "joined") return;
-      var k = ch.doc.id + ":" + d.joinedId;
+      var k = ch.doc.id + ":" + d.joinedId + ":" + d.joinedAt;
       if (notified.has(k)) return;
       notified.add(k);
       if (!firstSnap && !ch.doc.metadata.hasPendingWrites) {
@@ -841,6 +1140,17 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
     toast("Username saved. Host a room or join one below.", "good");
   }
 
+  /* Alerts & sound settings */
+  function pushLabel() { $("pPush").textContent = store.get("sl_push") ? "Push alerts are on" : "Turn on push alerts"; }
+  function openSettings() {
+    $("pSound").checked = prefs.sound; $("pVibe").checked = prefs.vibe; $("pLobby").value = prefs.lobby;
+    pushLabel();
+    $("app").inert = true;
+    $("setModal").hidden = false;
+    setTimeout(function () { $("pSound").focus(); }, 0);
+  }
+  function closeSettings() { $("setModal").hidden = true; $("app").inert = false; }
+
   /* Database: Firebase Firestore */
   function connectDb() {
     var cfg = window.SQUADLINK_FIREBASE || {};
@@ -883,6 +1193,14 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
     $("welcomeForm").addEventListener("submit", saveWelcome);
     $("wCancel").addEventListener("click", closeName);
     $("changeName").addEventListener("click", openName);
+    $("openSettings").addEventListener("click", openSettings);
+    $("setForm").addEventListener("submit", function (e) { e.preventDefault(); closeSettings(); });
+    $("setModal").addEventListener("keydown", function (e) { if (e.key === "Escape") closeSettings(); });
+    $("pSound").addEventListener("change", function () { prefs.sound = $("pSound").checked; savePrefs(); if (prefs.sound) { ensureAudio(); ping(); } });
+    $("pVibe").addEventListener("change", function () { prefs.vibe = $("pVibe").checked; savePrefs(); if (prefs.vibe) vibrate(40); });
+    $("pLobby").addEventListener("change", function () { prefs.lobby = $("pLobby").value; savePrefs(); ensureAudio(); });
+    $("pPush").addEventListener("click", async function () { await enablePush(); pushLabel(); });
+    $("pTest").addEventListener("click", function () { ensureAudio(); chime(); vibrate([40, 60, 40]); });
     baseTitle = document.title || "Squadlink";
     $("jumpHost").addEventListener("click", function () { var c = $("code"); c.scrollIntoView({ block: "center" }); c.focus(); });
     document.addEventListener("pointerdown", ensureAudio, { passive: true });
