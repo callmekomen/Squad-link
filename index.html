@@ -205,6 +205,7 @@ input[type=text]:focus, select:focus { border-color: var(--info); outline: none;
 .toast.warn::before { background: var(--warn); }
 .toast.bad::before { background: var(--bad); }
 .online { position: absolute; top: 0; right: max(16px, env(safe-area-inset-right, 0px)); display: inline-flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 12px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); font-size: 13px; font-weight: 600; }
+.room.pick { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
 </style>
 </head>
 <body>
@@ -333,6 +334,7 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
   var rooms = [], flagDocs = [], flags = new Map(), nextExpiry = Infinity, noteKind = "";
   var notified = new Set(), dismissed = new Set(), expiring = new Set();
   var firstSnap = true, cleaned = false;
+  var linkId = (location.hash.match(/^#room=([\w-]+)/) || [])[1] || "", linkDone = false;
   var audioCtx = null, titleTimer = null, username = "", baseTitle = "Squadlink";
   var wakeLock = null, keepNode = null, hostingWait = false;
 
@@ -519,7 +521,7 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
     return h("span", { class: "time", role: "timer", "data-exp": r.expiresAt, text: fmt(r.expiresAt - Date.now()) });
   }
   function shareText(r) {
-    return "I'm hosting an eFootball room on Squadlink right now (" + r.style + ", " + levelOf(r) + "). Join before the code expires: " + LOBBY_URL;
+    return "I'm hosting an eFootball room on Squadlink right now (" + r.style + ", " + levelOf(r) + "). Join before the code expires: " + LOBBY_URL + "#room=" + r.id;
   }
 
   /* Flags ("Code didn't work") */
@@ -536,7 +538,7 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
     var join = h("button", { class: "btn primary", type: "button", text: "I've used the code", onclick: function () { joinRoom(r); } });
     var bad = h("button", { class: "btn ghost", type: "button", text: "Code didn't work", onclick: function () { reportRoom(r); } });
     if (!canWrite || !db) { join.disabled = true; bad.disabled = true; }
-    return h("article", { class: "room" },
+    return h("article", { class: "room" + (r.id === linkId ? " pick" : ""), id: "room-" + r.id },
       h("div", { class: "room-top" }, avatar(r.hostTag),
         h("div", { class: "who" }, h("strong", { text: r.hostTag }), h("span", { class: "tags" }, tag(r.style), tag(levelOf(r)))),
         timeEl(r)),
@@ -564,6 +566,7 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
       h("p", { class: "mini", text: "Invite players" }),
       h("div", { class: "share-row" },
         h("a", { class: "btn ghost sm", href: "https://wa.me/?text=" + encodeURIComponent(shareText(r)), target: "_blank", rel: "noopener", text: "WhatsApp" }),
+        copyButton(function () { return LOBBY_URL + "#room=" + r.id; }, "Copy link", "Copied", "sm"),
         copyButton(function () { return shareText(r); }, "Copy for Discord", "Copied", "sm")),
       h("button", { class: "btn quiet", type: "button", text: "Close room", onclick: function () { closeRoom(r.id); } }));
   }
@@ -601,6 +604,12 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
     if (!loaded) list.append(h("div", { class: "room skel", "aria-hidden": "true" }), h("div", { class: "room skel", "aria-hidden": "true" }));
     else if (open.length) open.forEach(function (r) { list.append(roomCard(r)); });
     else list.append(emptyState(!!mine, others.length > 0));
+    if (linkId && loaded && !linkDone) {
+      linkDone = true;
+      var linked = document.getElementById("room-" + linkId);
+      if (linked) linked.scrollIntoView({ block: "center", behavior: "smooth" });
+      else toast(linkId === myId ? "That's your own room." : "That room has closed. Here are the rooms open now.", "warn");
+    }
 
     $("hostForm").hidden = !!mine;
     $("lobby").classList.toggle("hosting", !!mine);
