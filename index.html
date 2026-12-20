@@ -12,7 +12,6 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 <title>Squadlink</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
 <style>
-/* Layout: pitch-line hero band, then a two-column lobby (host a room | open rooms) that stacks on phones. */
 :root {
   --bg: #0E1120;
   --surface: #171B2F;
@@ -58,7 +57,6 @@ button, input, select { font: inherit; color: inherit; }
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
 
-/* Hero */
 .hero {
   position: relative; overflow: hidden;
   background:
@@ -97,7 +95,6 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(28px, 
   @keyframes rise { from { transform: translateY(10px); opacity: 0; } }
 }
 
-/* Main */
 main.wrap { padding-block: 20px 40px; display: grid; gap: 20px; }
 .layout { display: grid; gap: 24px; }
 .col { display: grid; gap: 12px; align-content: start; min-width: 0; }
@@ -147,7 +144,6 @@ input[type=text]:focus, select:focus { border-color: var(--info); outline: none;
 .how ol { margin: 12px 0 0; padding-left: 20px; display: grid; gap: 8px; }
 .how .hint { margin-top: 10px; }
 
-/* Room cards */
 #list, #myRoom, #matched { display: grid; gap: 12px; }
 .list-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .list-head select { width: auto; min-width: 140px; min-height: 40px; font-size: 15px; }
@@ -194,7 +190,6 @@ input[type=text]:focus, select:focus { border-color: var(--info); outline: none;
 .modal[hidden], .modal [hidden] { display: none !important; }
 .foot { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 12px; }
 
-/* Toasts */
 #toasts { position: fixed; left: 0; right: 0; bottom: 0; display: grid; gap: 8px; justify-items: center; pointer-events: none; z-index: 20;
   padding: 0 max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
 .toast { pointer-events: auto; display: flex; align-items: flex-start; gap: 10px; width: 100%; max-width: 460px; padding: 12px 14px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgb(0 0 0 / .28); font-weight: 500; }
@@ -203,7 +198,6 @@ input[type=text]:focus, select:focus { border-color: var(--info); outline: none;
 .toast.warn::before { background: var(--warn); }
 .toast.bad::before { background: var(--bad); }
 </style>
-
 </head>
 <body>
 <header class="hero">
@@ -231,7 +225,6 @@ input[type=text]:focus, select:focus { border-color: var(--info); outline: none;
     </ol>
     <p class="hint">Codes expire after 2 or 5 minutes. If a code doesn't work, tap "Code didn't work" so others don't waste time.</p>
   </details>
-
 
   <div id="matched"></div>
 
@@ -300,16 +293,19 @@ input[type=text]:focus, select:focus { border-color: var(--info); outline: none;
 <div id="toasts" aria-live="polite"></div>
 
 <script>
-/* FIREBASE WEB APP SETTINGS (Firebase console > Project settings > Your apps) */
 window.SQUADLINK_FIREBASE = {
   apiKey: "AIzaSyC9V2EJpDG5rRMIiyDCETEO757GkxUMDZU",
   authDomain: "squadlink-a7cfc.firebaseapp.com",
   projectId: "squadlink-a7cfc",
+  messagingSenderId: "910777578359",
   appId: "1:910777578359:web:72b3238a0424736c39a772"
 };
+/* Firebase console > Project settings > Cloud Messaging > Web Push certificates > Generate key pair */
+window.SQUADLINK_VAPID = "PASTE_WEB_PUSH_KEY";
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -320,6 +316,8 @@ window.SQUADLINK_FIREBASE = {
   var LOBBY_URL = location.origin + location.pathname;
   var STYLES = ["Friendly", "Competitive"];
   var LEVELS = ["Any level", "Beginner", "Intermediate", "Advanced"];
+  var KEEP_MS = 900000;      /* rooms stay in the database 15 min past expiry, then TTL removes them */
+  var FLAG_KEEP_MS = 10800000;
 
   var db = null, myId = null, canWrite = true, loaded = false, flagsLoaded = false, busy = false;
   var rooms = [], flagDocs = [], flags = new Map(), nextExpiry = Infinity, noteKind = "";
@@ -327,6 +325,8 @@ window.SQUADLINK_FIREBASE = {
   var firstSnap = true, cleaned = false;
   var audioCtx = null, titleTimer = null, username = "", baseTitle = "Squadlink";
   var wakeLock = null, keepNode = null, hostingWait = false;
+
+  function ts(ms) { return firebase.firestore.Timestamp.fromMillis(ms); }
 
   function h(tag, props) {
     var el = document.createElement(tag);
@@ -414,7 +414,6 @@ window.SQUADLINK_FIREBASE = {
       if (!document.hidden || n > 60) { clearInterval(titleTimer); document.title = baseTitle; }
     }, 1000);
   }
-  /* While a host waits: keep the screen awake and the tab active so the join alert is not missed */
   async function holdScreen(on) {
     try {
       if (on && navigator.wakeLock && !wakeLock && !document.hidden) {
@@ -436,6 +435,28 @@ window.SQUADLINK_FIREBASE = {
         keepNode.o.stop(); keepNode.g.disconnect(); keepNode = null;
       }
     } catch (e) { keepNode = null; }
+  }
+
+  /* Push alerts: the device token is saved in hosts/{myId}; a Cloud Function sends the push when someone joins */
+  async function enablePush() {
+    try {
+      var vapid = window.SQUADLINK_VAPID;
+      if (!db || !("Notification" in window) || !("serviceWorker" in navigator) || !firebase.messaging.isSupported()) {
+        toast("This browser doesn't support push alerts. On iPhone, add Squadlink to your Home Screen first.", "warn"); return;
+      }
+      if (!vapid || /^PASTE/.test(vapid)) { toast("Push alerts aren't set up yet.", "warn"); return; }
+      if (await Notification.requestPermission() !== "granted") {
+        toast("Alerts are off. You can allow them in your browser settings.", "warn"); return;
+      }
+      var reg = await navigator.serviceWorker.register("firebase-messaging-sw.js");
+      var token = await firebase.messaging().getToken({ vapidKey: vapid, serviceWorkerRegistration: reg });
+      await firebase.firestore().doc("hosts/" + myId).set({ token: token, at: Date.now() });
+      store.set("sl_push", "1");
+      toast("Push alerts are on for this device.", "good");
+      render();
+    } catch (ex) {
+      toast("Couldn't turn on push alerts. Try again.", "bad");
+    }
   }
 
   /* Copy helpers */
@@ -514,6 +535,7 @@ window.SQUADLINK_FIREBASE = {
         h("span", { class: "state" }, h("span", { class: "dot pulse", "aria-hidden": "true" }), "Waiting for a player"),
         h("span", { class: "grow" }), timeEl(r)),
       meter(r), codeRow(r.code),
+      store.get("sl_push") ? null : h("button", { class: "btn ghost sm", type: "button", text: "Alert me when someone joins", onclick: enablePush }),
       h("p", { class: "mini", text: "Invite players" }),
       h("div", { class: "share-row" },
         h("a", { class: "btn ghost sm", href: "https://wa.me/?text=" + encodeURIComponent(shareText(r)), target: "_blank", rel: "noopener", text: "WhatsApp" }),
@@ -575,7 +597,7 @@ window.SQUADLINK_FIREBASE = {
     if (db && loaded && flagsLoaded && mineOpenAll && flagCount(mineOpenAll) >= 2 && !expiring.has(mineOpenAll.id)) {
       expiring.add(mineOpenAll.id);
       closeRoom(mineOpenAll.id, true);
-      toast("Two players said your code didn't work, so the room came down. Check the code and post it again.", "warn");
+      toast("Two players reported that your code didn't work, so your room was taken down. Check the code and post it again.", "warn");
     }
     tick(true);
   }
@@ -608,7 +630,7 @@ window.SQUADLINK_FIREBASE = {
     var err = $("formErr"); err.hidden = true;
     if (busy) return;
     if (!db) {
-      err.textContent = "The lobby database isn't connected, so rooms can't be posted. Check the Firebase settings in index.html.";
+      err.textContent = "Rooms can't be posted right now. Please try again in a minute.";
       err.hidden = false; return;
     }
     if (!requireTag()) return;
@@ -625,7 +647,8 @@ window.SQUADLINK_FIREBASE = {
       await db.collection("rooms").add({
         game: "efootball", hostId: myId, hostTag: myTag(), code: code,
         style: $("style").value, level: $("level").value,
-        minutes: mins, createdAt: now, expiresAt: now + mins * 60000, status: "open"
+        minutes: mins, createdAt: now, expiresAt: now + mins * 60000, status: "open",
+        expireAt: ts(now + mins * 60000 + KEEP_MS)
       });
       $("code").value = "";
       toast("Room posted. Your code is live for " + mins + " minutes. You'll get an alert when someone joins.", "good");
@@ -635,17 +658,22 @@ window.SQUADLINK_FIREBASE = {
     } finally { busy = false; $("post").disabled = !canWrite; }
   }
 
+  /* One transaction: read the room, check it is still open, then claim it. Two players can't both win. */
   async function joinRoom(r) {
     if (!db || busy || !requireTag()) return;
     busy = true;
     try {
-      var ref = db.doc("rooms/" + r.id);
-      var lease = await ref.acquire({ holder: myId, ttlMs: 6000 });
-      if (!lease.acquired) { toast("Another player is joining that room right now. Try a different one.", "warn"); return; }
-      var snap = await ref.get(); var d = snap.data();
-      if (!snap.exists || d.status !== "open" || d.expiresAt <= Date.now()) { toast("That room just closed. Pick another one.", "warn"); return; }
-      await ref.update({ status: "joined", joinedId: myId, joinedTag: myTag(), joinedAt: Date.now() });
-      toast("You're in. Enter " + d.hostTag + "'s code in eFootball.", "good");
+      var fs = firebase.firestore();
+      var ref = fs.doc("rooms/" + r.id);
+      var room = await fs.runTransaction(async function (tx) {
+        var s = await tx.get(ref);
+        var d = s.exists ? s.data() : null;
+        if (!d || d.status !== "open" || d.expiresAt <= Date.now()) return null;
+        tx.update(ref, { status: "joined", joinedId: myId, joinedTag: myTag(), joinedAt: Date.now() });
+        return d;
+      });
+      if (!room) { toast("That room just closed. Pick another one.", "warn"); return; }
+      toast("You're in. Enter " + room.hostTag + "'s code in eFootball.", "good");
     } catch (ex) {
       toast("Couldn't join that room. Check your connection and try again.", "bad");
     } finally { busy = false; }
@@ -654,7 +682,8 @@ window.SQUADLINK_FIREBASE = {
   async function reportRoom(r) {
     if (!db || !canWrite) return;
     try {
-      await db.doc("flags/" + r.id + "_" + myId).set({ roomId: r.id, by: myId, at: Date.now() });
+      var now = Date.now();
+      await db.doc("flags/" + r.id + "_" + myId).set({ roomId: r.id, by: myId, at: now, expireAt: ts(now + FLAG_KEEP_MS) });
       toast("Thanks. That room is hidden for you. If another player reports it too, it comes down.", "good");
     } catch (ex) {
       toast("Couldn't send that report. Try again.", "bad");
@@ -671,7 +700,8 @@ window.SQUADLINK_FIREBASE = {
       await db.collection("rooms").add({
         game: "efootball", hostId: myId, hostTag: myTag() || r.hostTag, code: r.code,
         style: r.style, level: levelOf(r), minutes: r.minutes,
-        createdAt: now, expiresAt: now + r.minutes * 60000, status: "open"
+        createdAt: now, expiresAt: now + r.minutes * 60000, status: "open",
+        expireAt: ts(now + r.minutes * 60000 + KEEP_MS)
       });
       toast("Room posted again with the same code for " + r.minutes + " minutes.", "good");
     } catch (ex) {
@@ -684,6 +714,7 @@ window.SQUADLINK_FIREBASE = {
     try { await db.doc("rooms/" + id).delete(); } catch (ex) { if (!silent) toast("Couldn't close the room. Try again.", "bad"); }
   }
 
+  /* Backup cleanup. Firestore TTL on expireAt does the main job, but it can lag by up to a day. */
   async function cleanup() {
     if (cleaned || !canWrite || !db || !loaded || !flagsLoaded) return;
     cleaned = true;
@@ -740,7 +771,7 @@ window.SQUADLINK_FIREBASE = {
     cleanup();
   }
 
-  /* Username popup: shown on the first visit, or when the player taps Change username */
+  /* Username popup */
   function openName() {
     var has = username.length >= 2;
     $("wTitle").textContent = has ? "Change your username" : "Welcome to Squadlink";
@@ -772,15 +803,15 @@ window.SQUADLINK_FIREBASE = {
     toast("Username saved. Host a room or join one below.", "good");
   }
 
-  /* Database: Firebase Firestore. Settings come from the SQUADLINK_FIREBASE block near the top of this file. */
+  /* Database: Firebase Firestore */
   function connectDb() {
     var cfg = window.SQUADLINK_FIREBASE || {};
     if (!cfg.apiKey || !cfg.projectId || /^PASTE/.test(cfg.apiKey) || /^PASTE/.test(cfg.projectId)) {
-      setNote("Squadlink isn't connected to a database yet. Add your Firebase settings to index.html (see README).", "err");
+      setNote("Squadlink is temporarily unavailable. Please try again soon.", "err");
       return null;
     }
     if (!window.firebase || !firebase.firestore) {
-      setNote("Couldn't load Firebase. Check your connection and reload.", "err");
+      setNote("Couldn't load the lobby. Check your connection and reload.", "err");
       return null;
     }
     try {
@@ -794,26 +825,12 @@ window.SQUADLINK_FIREBASE = {
             get: function () { return ref.get(); },
             set: function (d) { return ref.set(d); },
             update: function (d) { return ref.update(d); },
-            delete: function () { return ref.delete(); },
-            /* short lock so two players can't take the same room at once */
-            acquire: async function (o) {
-              var got = true;
-              try {
-                await fs.runTransaction(async function (tx) {
-                  var s = await tx.get(ref);
-                  if (!s.exists) return;
-                  var l = (s.data() || {})._lease;
-                  if (l && l.until > Date.now() && l.holder !== o.holder) { got = false; return; }
-                  tx.update(ref, { _lease: { holder: o.holder, until: Date.now() + o.ttlMs } });
-                });
-              } catch (e) { got = false; }
-              return { acquired: got };
-            }
+            delete: function () { return ref.delete(); }
           };
         }
       };
     } catch (e) {
-      setNote("Couldn't start the database. Check your Firebase settings in index.html.", "err");
+      setNote("Squadlink is temporarily unavailable. Please try again soon.", "err");
       return null;
     }
   }
@@ -846,9 +863,10 @@ window.SQUADLINK_FIREBASE = {
     db = connectDb();
     if (!db) { render(); return; }
 
-    setTimeout(function () { if (!loaded) setNote("Still trying to reach the lobby. Rooms shown may be out of date.", "slow"); }, 10000);
+    setTimeout(function () { if (!loaded) setNote("Taking longer than usual. Rooms shown may be out of date.", "slow"); }, 10000);
     db.collection("rooms").onSnapshot(onSnap, function (err) {
-      setNote("Couldn't reach the lobby" + (err && err.code ? " (" + err.code + ")" : "") + ". Check your Firestore rules and Firebase settings, then reload.", "err");
+      console.error("Squadlink: rooms listener failed", err);
+      setNote("Couldn't reach the lobby. Check your connection and reload.", "err");
     });
     db.collection("flags").onSnapshot(onFlagSnap, function () {});
     setInterval(tick, 1000);
