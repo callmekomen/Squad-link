@@ -10,6 +10,13 @@ img{max-width:100%}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 </style>
 <title>Squadlink</title>
+<meta name="theme-color" content="#0E1120">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-512.png">
+<link rel="apple-touch-icon" href="icon-512.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Squadlink">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
 <style>
 :root {
@@ -197,12 +204,14 @@ input[type=text]:focus, select:focus { border-color: var(--info); outline: none;
 .toast.good::before { background: var(--good); }
 .toast.warn::before { background: var(--warn); }
 .toast.bad::before { background: var(--bad); }
+.online { position: absolute; top: 0; right: max(16px, env(safe-area-inset-right, 0px)); display: inline-flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 12px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); font-size: 13px; font-weight: 600; }
 </style>
 </head>
 <body>
 <header class="hero">
   <div class="wrap">
     <div class="brand"><span class="mark" aria-hidden="true"></span><span>Squadlink</span></div>
+    <span id="online" class="online" hidden><span class="dot pulse" aria-hidden="true"></span><span id="onlineN"></span></span>
     <h1>Find a match. Share the code. Kick off.</h1>
     <p class="lede">Post your game room code. It stays up for 2 or 5 minutes, so the players you meet are online right now.</p>
     <div class="games" role="list" aria-label="Games">
@@ -271,7 +280,7 @@ input[type=text]:focus, select:focus { border-color: var(--info); outline: none;
       </div>
     </section>
   </div>
-  <p class="foot"><button id="changeName" class="btn quiet sm" type="button">Change username</button></p>
+  <p class="foot"><button id="changeName" class="btn quiet sm" type="button">Change username</button><button id="install" class="btn quiet sm" type="button" hidden>Install app</button></p>
 </main>
 
 <div id="nameModal" class="modal" hidden>
@@ -305,6 +314,7 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script>
 (function () {
@@ -457,6 +467,21 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
     } catch (ex) {
       toast("Couldn't turn on push alerts. Try again.", "bad");
     }
+  }
+
+  /* Who's online: each open page writes a heartbeat; the count is everyone seen in the last 90 seconds */
+  function beat() {
+    if (!db || !canWrite || document.hidden) return;
+    var now = Date.now();
+    firebase.firestore().doc("presence/" + myId).set({ lastSeen: now, expireAt: ts(now + 600000) }).catch(function () {});
+  }
+  async function countOnline() {
+    if (!db) return;
+    try {
+      var q = await firebase.firestore().collection("presence").where("lastSeen", ">", Date.now() - 90000).limit(200).get();
+      $("onlineN").textContent = (q.size >= 200 ? "200+" : Math.max(1, q.size)) + " online";
+      $("online").hidden = false;
+    } catch (e) {}
   }
 
   /* Copy helpers */
@@ -629,7 +654,7 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
     e.preventDefault();
     var err = $("formErr"); err.hidden = true;
     if (busy) return;
-    if (!db) {
+    if (!db || !canWrite) {
       err.textContent = "Rooms can't be posted right now. Please try again in a minute.";
       err.hidden = false; return;
     }
@@ -639,18 +664,22 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
       err.textContent = "Enter the room code from eFootball. Use 3 to 16 letters or numbers.";
       err.hidden = false; $("code").focus(); return;
     }
+    var wait = 20000 - (Date.now() - Number(store.get("sl_last") || 0));
+    if (wait > 0) { err.textContent = "Please wait " + Math.ceil(wait / 1000) + " seconds before posting again."; err.hidden = false; return; }
     ensureAudio();
     var mins = Number(document.querySelector('input[name="mins"]:checked').value);
     var now = Date.now();
     busy = true; $("post").disabled = true;
     try {
-      await db.collection("rooms").add({
+      await db.doc("rooms/" + myId).delete().catch(function () {});
+      await db.doc("rooms/" + myId).set({
         game: "efootball", hostId: myId, hostTag: myTag(), code: code,
         style: $("style").value, level: $("level").value,
         minutes: mins, createdAt: now, expiresAt: now + mins * 60000, status: "open",
         expireAt: ts(now + mins * 60000 + KEEP_MS)
       });
       $("code").value = "";
+      store.set("sl_last", String(Date.now()));
       toast("Room posted. Your code is live for " + mins + " minutes. You'll get an alert when someone joins.", "good");
     } catch (ex) {
       err.textContent = "Couldn't post the room. Check your connection and try again.";
@@ -697,7 +726,7 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
     try {
       var now = Date.now();
       await db.doc("rooms/" + r.id).delete();
-      await db.collection("rooms").add({
+      await db.doc("rooms/" + myId).set({
         game: "efootball", hostId: myId, hostTag: myTag() || r.hostTag, code: r.code,
         style: r.style, level: levelOf(r), minutes: r.minutes,
         createdAt: now, expiresAt: now + r.minutes * 60000, status: "open",
@@ -849,12 +878,21 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
     $("jumpHost").addEventListener("click", function () { var c = $("code"); c.scrollIntoView({ block: "center" }); c.focus(); });
     document.addEventListener("pointerdown", ensureAudio, { passive: true });
     document.addEventListener("visibilitychange", function () {
-      if (!document.hidden) { ensureAudio(); holdScreen(hostingWait); }
+      if (!document.hidden) { ensureAudio(); holdScreen(hostingWait); beat(); countOnline(); }
     });
     $("nameModal").addEventListener("keydown", function (e) { if (e.key === "Escape" && username) closeName(); });
     $("wtag").addEventListener("input", function () { $("wtag").removeAttribute("aria-invalid"); $("wErr").hidden = true; });
     $("hostForm").addEventListener("submit", createRoom);
     $("levelFilter").addEventListener("change", render);
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("firebase-messaging-sw.js").catch(function () {});
+    var inst = null, standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+    if (!standalone && /iphone|ipad|ipod/i.test(navigator.userAgent)) $("install").hidden = false;
+    window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); inst = e; if (!standalone) $("install").hidden = false; });
+    window.addEventListener("appinstalled", function () { $("install").hidden = true; });
+    $("install").addEventListener("click", async function () {
+      if (inst) { inst.prompt(); try { await inst.userChoice; } catch (e) {} inst = null; $("install").hidden = true; }
+      else toast("Tap your browser's Share button, then choose Add to Home Screen.", "good");
+    });
 
     myId = store.get("sl_uid");
     if (!myId) { myId = "g" + Math.random().toString(36).slice(2, 10); store.set("sl_uid", myId); }
@@ -862,6 +900,17 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
 
     db = connectDb();
     if (!db) { render(); return; }
+    try {
+      var au = firebase.auth();
+      var u = await new Promise(function (res) { var off = au.onAuthStateChanged(function (x) { off(); res(x); }); });
+      if (!u) u = (await au.signInAnonymously()).user;
+      myId = u.uid;
+    } catch (ex) {
+      console.error("Squadlink: sign-in failed", ex);
+      canWrite = false;
+      setNote("Couldn't sign you in. Check your connection and reload.", "err");
+    }
+    render();
 
     setTimeout(function () { if (!loaded) setNote("Taking longer than usual. Rooms shown may be out of date.", "slow"); }, 10000);
     db.collection("rooms").onSnapshot(onSnap, function (err) {
@@ -870,6 +919,9 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
     });
     db.collection("flags").onSnapshot(onFlagSnap, function () {});
     setInterval(tick, 1000);
+    beat(); countOnline();
+    setInterval(beat, 45000);
+    setInterval(countOnline, 60000);
   }
   init();
 })();
