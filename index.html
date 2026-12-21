@@ -232,7 +232,7 @@ input[type=text]:focus, select:focus { border-color: var(--accent); outline: non
 .toast.good::before { background: var(--good); }
 .toast.warn::before { background: var(--warn); }
 .toast.bad::before { background: var(--bad); }
-.online { position: absolute; top: 0; right: max(16px, env(safe-area-inset-right, 0px)); display: inline-flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 12px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--line); font-size: 13px; font-weight: 600; }
+.online { z-index: 2; position: absolute; top: 0; right: max(16px, env(safe-area-inset-right, 0px)); display: inline-flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 12px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--line); font-size: 13px; font-weight: 600; }
 .room.pick { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
 
 /* ===== Upgrade layer: depth, light, motion ===== */
@@ -343,6 +343,23 @@ input[type=text]::placeholder { color: color-mix(in srgb, var(--muted) 70%, tran
 }
 @media (max-width: 420px) { h2 { font-size: 23px; } .code { font-size: 21px; } }
 
+/* footer */
+.site-foot { position: relative; display: grid; gap: 10px; justify-items: center; text-align: center; margin-top: 12px; padding: 28px 0 8px; border-top: 2px solid var(--line); }
+.site-foot::before { content: ""; position: absolute; top: -2px; left: 50%; width: 72px; height: 2px; transform: translateX(-50%); background: var(--accent); }
+.foot-brand { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 800; font-size: 22px; letter-spacing: .14em; text-transform: uppercase; }
+.foot-tag { color: var(--muted); font-size: 14px; }
+.foot-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 8px; }
+.foot-credit { margin-top: 6px; font-size: 13px; color: var(--muted); }
+.foot-credit strong { color: var(--accent); font-family: var(--font-display); font-weight: 800; font-size: 16px; letter-spacing: .1em; text-transform: uppercase; }
+
+/* online counter */
+.online { color: var(--fg); background: color-mix(in srgb, var(--bg) 70%, transparent); border-color: color-mix(in srgb, var(--good) 45%, var(--line)); box-shadow: 0 0 18px -6px color-mix(in srgb, var(--good) 60%, transparent); }
+#onlineN { font-family: var(--font-mono); font-size: 13px; font-variant-numeric: tabular-nums; }
+@media (max-width: 380px) { .brand { font-size: 19px; } .online { padding: 0 9px; } }
+
+.online.bad { border-color: var(--warn); box-shadow: none; }
+.online.bad .dot { background: var(--warn); animation: none; }
+
 /* settings, rematch, leaving rooms */
 #toasts { z-index: 40; }
 .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 6px 0; font-size: 15px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--fg); cursor: pointer; }
@@ -363,7 +380,7 @@ input[type=text]::placeholder { color: color-mix(in srgb, var(--muted) 70%, tran
 <header class="hero">
   <div class="wrap">
     <div class="brand"><span class="mark" aria-hidden="true"></span><span>Squadlink</span></div>
-    <span id="online" class="online" hidden><span class="dot pulse" aria-hidden="true"></span><span id="onlineN"></span></span>
+    <span id="online" class="online" title="Players on Squadlink right now"><span class="dot pulse" aria-hidden="true"></span><span id="onlineN">Live</span></span>
     <h1>Find a match. Share the code. <em>Kick off.</em></h1>
     <p class="lede">Post your game room code. It stays up for 2 or 5 minutes, so the players you meet are online right now.</p>
     <div class="games" role="list" aria-label="Games">
@@ -433,7 +450,16 @@ input[type=text]::placeholder { color: color-mix(in srgb, var(--muted) 70%, tran
       </div>
     </section>
   </div>
-  <p class="foot"><button id="openSettings" class="btn quiet sm" type="button">Alerts &amp; sound</button><button id="changeName" class="btn quiet sm" type="button">Change username</button><button id="install" class="btn quiet sm" type="button" hidden>Install app</button></p>
+  <footer class="site-foot">
+    <div class="foot-brand"><span class="mark" aria-hidden="true"></span><span>Squadlink</span></div>
+    <p class="foot-tag">Find a match. Share the code. Kick off.</p>
+    <nav class="foot-links" aria-label="Quick actions">
+      <button id="openSettings" class="btn quiet sm" type="button">Alerts &amp; sound</button>
+      <button id="changeName" class="btn quiet sm" type="button">Change username</button>
+      <button id="install" class="btn quiet sm" type="button" hidden>Install app</button>
+    </nav>
+    <p class="foot-credit">Created by <strong>DevKomen</strong> <span aria-hidden="true">&middot;</span> &copy; 2026 Squadlink</p>
+  </footer>
 </main>
 
 <div id="nameModal" class="modal" hidden>
@@ -708,17 +734,29 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
 
   /* Who's online: each open page writes a heartbeat; the count is everyone seen in the last 90 seconds */
   function beat() {
-    if (!db || !canWrite || document.hidden) return;
+    if (!db || !canWrite || document.hidden) return Promise.resolve();
     var now = Date.now();
-    firebase.firestore().doc("presence/" + myId).set({ lastSeen: now, expireAt: ts(now + 600000) }).catch(function () {});
+    return firebase.firestore().doc("presence/" + myId).set({ lastSeen: now, expireAt: ts(now + 600000) })
+      .catch(function (e) { console.error("Squadlink: presence write failed. Check the presence rules.", e); });
   }
+  /* Real count: server-side count of everyone with a heartbeat in the last 90 seconds. No fake minimum. */
   async function countOnline() {
     if (!db) return;
     try {
-      var q = await firebase.firestore().collection("presence").where("lastSeen", ">", Date.now() - 90000).limit(200).get();
-      $("onlineN").textContent = (q.size >= 200 ? "200+" : Math.max(1, q.size)) + " online";
-      $("online").hidden = false;
-    } catch (e) {}
+      var q = firebase.firestore().collection("presence").where("lastSeen", ">", Date.now() - 90000);
+      var n;
+      if (typeof q.count === "function") n = (await q.count().get()).data().count;
+      else n = (await q.limit(1000).get()).size;
+      $("onlineN").textContent = n.toLocaleString() + " online";
+      $("online").classList.remove("bad");
+    } catch (e) {
+      console.error("Squadlink: couldn't read the online count. Check the presence rules.", e);
+      $("onlineN").textContent = "Offline";
+      $("online").classList.add("bad");
+    }
+  }
+  function leave() {
+    try { if (db && canWrite && myId) firebase.firestore().doc("presence/" + myId).delete(); } catch (e) {}
   }
 
   /* Open the eFootball app after a code is copied.
@@ -1205,7 +1243,7 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
     $("jumpHost").addEventListener("click", function () { var c = $("code"); c.scrollIntoView({ block: "center" }); c.focus(); });
     document.addEventListener("pointerdown", ensureAudio, { passive: true });
     document.addEventListener("visibilitychange", function () {
-      if (!document.hidden) { ensureAudio(); holdScreen(hostingWait); beat(); countOnline(); }
+      if (!document.hidden) { ensureAudio(); holdScreen(hostingWait); beat().then(countOnline); }
     });
     $("nameModal").addEventListener("keydown", function (e) { if (e.key === "Escape" && username) closeName(); });
     $("wtag").addEventListener("input", function () { $("wtag").removeAttribute("aria-invalid"); $("wErr").hidden = true; });
@@ -1246,9 +1284,10 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
     });
     db.collection("flags").onSnapshot(onFlagSnap, function () {});
     setInterval(tick, 1000);
-    beat(); countOnline();
+    beat().then(countOnline);
     setInterval(beat, 45000);
-    setInterval(countOnline, 60000);
+    setInterval(countOnline, 30000);
+    window.addEventListener("pagehide", leave);
   }
   init();
 })();
