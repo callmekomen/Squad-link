@@ -380,7 +380,7 @@ input[type=text]::placeholder { color: color-mix(in srgb, var(--muted) 70%, tran
 <header class="hero">
   <div class="wrap">
     <div class="brand"><span class="mark" aria-hidden="true"></span><span>Squadlink</span></div>
-    <span id="online" class="online" title="Players on Squadlink right now"><span class="dot pulse" aria-hidden="true"></span><span id="onlineN">Live</span></span>
+    <span id="online" class="online" title="Players on Squadlink right now"><span class="dot pulse" aria-hidden="true"></span><span id="onlineN">&ndash; online</span></span>
     <h1>Find a match. Share the code. <em>Kick off.</em></h1>
     <p class="lede">Post your game room code. It stays up for 2 or 5 minutes, so the players you meet are online right now.</p>
     <div class="games" role="list" aria-label="Games">
@@ -747,11 +747,11 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
       var n;
       if (typeof q.count === "function") n = (await q.count().get()).data().count;
       else n = (await q.limit(1000).get()).size;
-      $("onlineN").textContent = n.toLocaleString() + " online";
+      $("onlineN").textContent = n === 1 ? "1 person online" : n.toLocaleString() + " people online";
       $("online").classList.remove("bad");
     } catch (e) {
       console.error("Squadlink: couldn't read the online count. Check the presence rules.", e);
-      $("onlineN").textContent = "Offline";
+      $("onlineN").textContent = "\u2013 online";
       $("online").classList.add("bad");
     }
   }
