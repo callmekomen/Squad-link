@@ -343,11 +343,21 @@ input[type=text]::placeholder { color: color-mix(in srgb, var(--muted) 70%, tran
 }
 @media (max-width: 420px) { h2 { font-size: 23px; } .code { font-size: 21px; } }
 
+/* footer */
+.site-foot { position: relative; display: grid; gap: 10px; justify-items: center; text-align: center; margin-top: 12px; padding: 28px 0 8px; border-top: 2px solid var(--line); }
+.site-foot::before { content: ""; position: absolute; top: -2px; left: 50%; width: 72px; height: 2px; transform: translateX(-50%); background: var(--accent); }
+.foot-brand { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 800; font-size: 22px; letter-spacing: .14em; text-transform: uppercase; }
+.foot-tag { color: var(--muted); font-size: 14px; }
+.foot-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 8px; }
+.foot-credit { margin-top: 6px; font-size: 13px; color: var(--muted); }
+.foot-credit strong { color: var(--accent); font-family: var(--font-display); font-weight: 800; font-size: 16px; letter-spacing: .1em; text-transform: uppercase; }
+
 /* online counter */
 .online { color: var(--fg); background: color-mix(in srgb, var(--bg) 70%, transparent); border-color: color-mix(in srgb, var(--good) 45%, var(--line)); box-shadow: 0 0 18px -6px color-mix(in srgb, var(--good) 60%, transparent); }
 #onlineN { font-family: var(--font-mono); font-size: 13px; font-variant-numeric: tabular-nums; }
 @media (max-width: 380px) { .brand { font-size: 19px; } .online { padding: 0 9px; } }
 
+@media (prefers-reduced-motion: no-preference) { .online.bump { animation: bump .5s ease; } @keyframes bump { 40% { transform: scale(1.1); box-shadow: 0 0 26px -2px color-mix(in srgb, var(--good) 80%, transparent); } } }
 .online.bad { border-color: var(--warn); box-shadow: none; }
 .online.bad .dot { background: var(--warn); animation: none; }
 
@@ -371,7 +381,7 @@ input[type=text]::placeholder { color: color-mix(in srgb, var(--muted) 70%, tran
 <header class="hero">
   <div class="wrap">
     <div class="brand"><span class="mark" aria-hidden="true"></span><span>Squadlink</span></div>
-    <span id="online" class="online" title="Players on Squadlink right now"><span class="dot pulse" aria-hidden="true"></span><span id="onlineN">Live</span></span>
+    <span id="online" class="online" title="Players on Squadlink right now"><span class="dot pulse" aria-hidden="true"></span><span id="onlineN">&ndash; online</span></span>
     <h1>Find a match. Share the code. <em>Kick off.</em></h1>
     <p class="lede">Post your game room code. It stays up for 2 or 5 minutes, so the players you meet are online right now.</p>
     <div class="games" role="list" aria-label="Games">
@@ -441,7 +451,16 @@ input[type=text]::placeholder { color: color-mix(in srgb, var(--muted) 70%, tran
       </div>
     </section>
   </div>
-  <p class="foot"><button id="openSettings" class="btn quiet sm" type="button">Alerts &amp; sound</button><button id="changeName" class="btn quiet sm" type="button">Change username</button><button id="install" class="btn quiet sm" type="button" hidden>Install app</button></p>
+  <footer class="site-foot">
+    <div class="foot-brand"><span class="mark" aria-hidden="true"></span><span>Squadlink</span></div>
+    <p class="foot-tag">Find a match. Share the code. Kick off.</p>
+    <nav class="foot-links" aria-label="Quick actions">
+      <button id="openSettings" class="btn quiet sm" type="button">Alerts &amp; sound</button>
+      <button id="changeName" class="btn quiet sm" type="button">Change username</button>
+      <button id="install" class="btn quiet sm" type="button" hidden>Install app</button>
+    </nav>
+    <p class="foot-credit">Created by <strong>DevKomen</strong> <span aria-hidden="true">&middot;</span> &copy; 2026 Squadlink</p>
+  </footer>
 </main>
 
 <div id="nameModal" class="modal" hidden>
@@ -723,17 +742,23 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
   }
   /* Real count: server-side count of everyone with a heartbeat in the last 90 seconds. No fake minimum. */
   async function countOnline() {
-    if (!db) return;
+    if (!db || document.hidden) return;
     try {
-      var q = firebase.firestore().collection("presence").where("lastSeen", ">", Date.now() - 90000);
+      var q = firebase.firestore().collection("presence").where("lastSeen", ">", Date.now() - 70000);
       var n;
       if (typeof q.count === "function") n = (await q.count().get()).data().count;
       else n = (await q.limit(1000).get()).size;
-      $("onlineN").textContent = n.toLocaleString() + " online";
+      var label = n === 1 ? "1 person online" : n.toLocaleString() + " people online";
+      var el = $("onlineN");
+      if (el.textContent !== label) {
+        el.textContent = label;
+        var pill = $("online");
+        pill.classList.remove("bump"); void pill.offsetWidth; pill.classList.add("bump");
+      }
       $("online").classList.remove("bad");
     } catch (e) {
       console.error("Squadlink: couldn't read the online count. Check the presence rules.", e);
-      $("onlineN").textContent = "Offline";
+      $("onlineN").textContent = "\u2013 online";
       $("online").classList.add("bad");
     }
   }
@@ -1267,8 +1292,8 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
     db.collection("flags").onSnapshot(onFlagSnap, function () {});
     setInterval(tick, 1000);
     beat().then(countOnline);
-    setInterval(beat, 45000);
-    setInterval(countOnline, 30000);
+    setInterval(beat, 30000);
+    setInterval(countOnline, 10000);
     window.addEventListener("pagehide", leave);
   }
   init();
