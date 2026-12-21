@@ -358,8 +358,6 @@ input[type=text]::placeholder { color: color-mix(in srgb, var(--muted) 70%, tran
 @media (max-width: 380px) { .brand { font-size: 19px; } .online { padding: 0 9px; } }
 
 @media (prefers-reduced-motion: no-preference) { .online.bump { animation: bump .5s ease; } @keyframes bump { 40% { transform: scale(1.1); box-shadow: 0 0 26px -2px color-mix(in srgb, var(--good) 80%, transparent); } } }
-.online.bad { border-color: var(--warn); box-shadow: none; }
-.online.bad .dot { background: var(--warn); animation: none; }
 
 /* settings, rematch, leaving rooms */
 #toasts { z-index: 40; }
@@ -381,7 +379,7 @@ input[type=text]::placeholder { color: color-mix(in srgb, var(--muted) 70%, tran
 <header class="hero">
   <div class="wrap">
     <div class="brand"><span class="mark" aria-hidden="true"></span><span>Squadlink</span></div>
-    <span id="online" class="online" title="Players on Squadlink right now"><span class="dot pulse" aria-hidden="true"></span><span id="onlineN">&ndash; online</span></span>
+    <span id="online" class="online" title="Players on Squadlink right now"><span class="dot pulse" aria-hidden="true"></span><span id="onlineN">1 person online</span></span>
     <h1>Find a match. Share the code. <em>Kick off.</em></h1>
     <p class="lede">Post your game room code. It stays up for 2 or 5 minutes, so the players you meet are online right now.</p>
     <div class="games" role="list" aria-label="Games">
@@ -748,6 +746,7 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
       var n;
       if (typeof q.count === "function") n = (await q.count().get()).data().count;
       else n = (await q.limit(1000).get()).size;
+      n = Math.max(1, n); /* you are on the site, so at least 1 */
       var label = n === 1 ? "1 person online" : n.toLocaleString() + " people online";
       var el = $("onlineN");
       if (el.textContent !== label) {
@@ -755,11 +754,8 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
         var pill = $("online");
         pill.classList.remove("bump"); void pill.offsetWidth; pill.classList.add("bump");
       }
-      $("online").classList.remove("bad");
     } catch (e) {
       console.error("Squadlink: couldn't read the online count. Check the presence rules.", e);
-      $("onlineN").textContent = "\u2013 online";
-      $("online").classList.add("bad");
     }
   }
   function leave() {
