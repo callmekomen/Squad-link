@@ -785,8 +785,10 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
     if (!db) { render(); return; }
     try {
       var au = firebase.auth();
-      var u = await new Promise(function (res) { var off = au.onAuthStateChanged(function (x) { off(); res(x); }); });
-      if (!u) u = (await au.signInAnonymously()).user;
+      var signIn = new Promise(function (res) { var off = au.onAuthStateChanged(function (x) { off(); res(x); }); })
+        .then(function (x) { return x || au.signInAnonymously().then(function (c) { return c.user; }); });
+      /* Don't let a stalled sign-in block the lobby from loading. */
+      var u = await Promise.race([signIn, new Promise(function (res, rej) { setTimeout(function () { rej(new Error("sign-in timed out")); }, 8000); })]);
       myId = u.uid;
     } catch (ex) {
       console.error("Squadlink: sign-in failed", ex);
