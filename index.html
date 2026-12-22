@@ -738,24 +738,43 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
     return firebase.firestore().doc("presence/" + myId).set({ lastSeen: now, expireAt: ts(now + 600000) })
       .catch(function (e) { console.error("Squadlink: presence write failed. Check the presence rules.", e); });
   }
-  /* Real count: server-side count of everyone with a heartbeat in the last 90 seconds. No fake minimum. */
+  /* Real count: a server-side count of everyone with a heartbeat in the last 70 seconds.
+     The Firebase compat SDK has no count(), so this calls Firestore's aggregation endpoint directly
+     (billed as about 1 read per poll). If that fails, it falls back to reading at most 100 docs. */
+  async function countPresence(cut) {
+    var user = firebase.auth().currentUser;
+    if (!user) throw new Error("not signed in");
+    var tok = await user.getIdToken();
+    var r = await fetch("https://firestore.googleapis.com/v1/projects/" + window.SQUADLINK_FIREBASE.projectId + "/databases/(default)/documents:runAggregationQuery", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + tok, "Content-Type": "application/json" },
+      body: JSON.stringify({ structuredAggregationQuery: {
+        structuredQuery: { from: [{ collectionId: "presence" }], where: { fieldFilter: { field: { fieldPath: "lastSeen" }, op: "GREATER_THAN", value: { integerValue: String(cut) } } } },
+        aggregations: [{ alias: "n", count: {} }]
+      } })
+    });
+    if (!r.ok) throw new Error("count http " + r.status);
+    var j = await r.json();
+    return Number(j[0].result.aggregateFields.n.integerValue);
+  }
   async function countOnline() {
     if (!db || document.hidden) return;
-    try {
-      var q = firebase.firestore().collection("presence").where("lastSeen", ">", Date.now() - 70000);
-      var n;
-      if (typeof q.count === "function") n = (await q.count().get()).data().count;
-      else n = (await q.limit(1000).get()).size;
-      n = Math.max(1, n); /* you are on the site, so at least 1 */
-      var label = n === 1 ? "1 person online" : n.toLocaleString() + " people online";
-      var el = $("onlineN");
-      if (el.textContent !== label) {
-        el.textContent = label;
-        var pill = $("online");
-        pill.classList.remove("bump"); void pill.offsetWidth; pill.classList.add("bump");
-      }
-    } catch (e) {
-      console.error("Squadlink: couldn't read the online count. Check the presence rules.", e);
+    var cut = Date.now() - 70000, n, more = false;
+    try { n = await countPresence(cut); }
+    catch (e1) {
+      try {
+        var snap = await firebase.firestore().collection("presence").where("lastSeen", ">", cut).limit(100).get();
+        n = snap.size; more = snap.size >= 100;
+      } catch (e2) { console.error("Squadlink: couldn't read the online count. Check the presence rules.", e2); }
+    }
+    if (typeof n !== "number" || isNaN(n)) n = 1;
+    n = Math.max(1, n); /* you are on the site, so at least 1 */
+    var label = n === 1 ? "1 person online" : n.toLocaleString() + (more ? "+" : "") + " people online";
+    var el = $("onlineN");
+    if (el.textContent !== label) {
+      el.textContent = label;
+      var pill = $("online");
+      pill.classList.remove("bump"); void pill.offsetWidth; pill.classList.add("bump");
     }
   }
   function leave() {
