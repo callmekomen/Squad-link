@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#06110C">
+<title>Squadlink admin</title>
+<link rel="icon" href="icon-512.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+:root { --bg:#06110C; --surface:#0C1D14; --surface-2:#12301F; --line:#24513A; --fg:#EAF6E6; --muted:#8DB39A; --accent:#C8FF2E; --accent-fg:#0A1A06; --info:#4FD8E8; --good:#4ADE80; --warn:#FFC857; --bad:#FF6B6B; color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 'Inter', system-ui, sans-serif; }
+h1, h2, h3, p { margin: 0; }
+button { font: inherit; color: inherit; }
+.wrap { max-width: 980px; margin-inline: auto; padding: 0 16px 48px; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 0; border-bottom: 2px solid var(--line); margin-bottom: 20px; }
+.brand { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 24px; letter-spacing: .12em; text-transform: uppercase; }
+.brand small { margin-left: 8px; padding: 3px 8px; border-radius: 3px; background: var(--accent); color: var(--accent-fg); font-size: 14px; letter-spacing: .08em; vertical-align: middle; }
+h2 { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 24px; letter-spacing: .06em; text-transform: uppercase; margin: 28px 0 12px; display: flex; align-items: center; gap: 10px; }
+h2::before { content: ""; width: 9px; height: 20px; background: var(--accent); transform: skewX(-14deg); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 16px; }
+.btn { min-height: 40px; padding: 0 16px; border-radius: 6px; border: 1px solid var(--line); background: transparent; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 17px; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.btn.danger { border-color: var(--bad); color: var(--bad); }
+.btn.sm { min-height: 34px; padding: 0 12px; font-size: 15px; }
+.btn:hover { filter: brightness(1.12); }
+.gate { max-width: 460px; margin: 60px auto; display: grid; gap: 14px; }
+.note { padding: 12px 14px; border-radius: 6px; background: var(--surface-2); border-left: 4px solid var(--warn); font-size: 14px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.stat b { display: block; font-family: 'JetBrains Mono', monospace; font-size: 30px; color: var(--accent); }
+.stat span { font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.list { display: grid; gap: 10px; }
+.row { display: grid; gap: 10px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.name { font-weight: 600; overflow-wrap: anywhere; }
+.meta { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.code { font-family: 'JetBrains Mono', monospace; font-weight: 700; color: var(--accent); letter-spacing: .06em; }
+.badge { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; padding: 4px 8px; border-radius: 3px; border: 1px solid var(--line); background: var(--surface-2); }
+.badge.open { color: var(--good); border-color: var(--good); }
+.badge.joined { color: var(--info); border-color: var(--info); }
+.badge.expired { color: var(--muted); }
+.badge.flag { color: var(--bad); border-color: var(--bad); }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.empty { padding: 20px; border: 2px dashed var(--line); border-radius: 6px; color: var(--muted); }
+#toast { position: fixed; left: 16px; right: 16px; bottom: 16px; max-width: 420px; margin-inline: auto; padding: 12px 14px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); box-shadow: 0 8px 24px rgb(0 0 0 / .4); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">Squadlink<small>Admin</small></div>
+    <button id="signOut" class="btn sm" type="button" hidden>Sign out</button>
+  </header>
+
+  <section id="gate" class="gate card" hidden>
+    <h2 style="margin:0">Admin sign in</h2>
+    <p id="gateMsg" class="meta">Sign in with the Google account that owns Squadlink.</p>
+    <button id="signIn" class="btn primary" type="button">Sign in with Google</button>
+    <button id="gateOut" class="btn" type="button" hidden>Sign out</button>
+  </section>
+
+  <main id="panel" hidden>
+    <div id="note" class="note" hidden></div>
+    <div class="stats" style="margin-top:12px">
+      <div class="card stat"><b id="sMatches">0</b><span>Matches made</span></div>
+      <div class="card stat"><b id="sRooms">0</b><span>Rooms now</span></div>
+      <div class="card stat"><b id="sReports">0</b><span>Reported rooms</span></div>
+      <div class="card stat"><b id="sBans">0</b><span>Banned</span></div>
+    </div>
+
+    <h2>Reports</h2>
+    <div id="reports" class="list"></div>
+
+    <h2>All rooms</h2>
+    <div id="rooms" class="list"></div>
+
+    <h2>Banned players</h2>
+    <div id="bans" class="list"></div>
+  </main>
+</div>
+<div id="toast" hidden></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(function () {
+  /* The Google account allowed to use this page. It must match the email in your Firestore rules. */
+  var ADMIN_EMAIL = "REPLACE_WITH_YOUR_EMAIL";
+
+  var cfg = {
+    apiKey: "AIzaSyC9V2EJpDG5rRMIiyDCETEO757GkxUMDZU",
+    authDomain: "squadlink-a7cfc.firebaseapp.com",
+    projectId: "squadlink-a7cfc",
+    messagingSenderId: "910777578359",
+    appId: "1:910777578359:web:72b3238a0424736c39a772"
+  };
+  var $ = function (id) { return document.getElementById(id); };
+  var rooms = [], flags = [], bans = [], matches = 0, started = false, fs;
+
+  function h(tag, props) {
+    var el = document.createElement(tag);
+    if (props) for (var k in props) {
+      var v = props[k];
+      if (v == null || v === false) continue;
+      if (k === "class") el.className = v;
+      else if (k === "text") el.textContent = v;
+      else if (k.indexOf("on") === 0) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v);
+    }
+    for (var i = 2; i < arguments.length; i++) { var c = arguments[i]; if (c != null) el.append(c); }
+    return el;
+  }
+  function toast(msg) {
+    var t = $("toast"); t.textContent = msg; t.hidden = false;
+    clearTimeout(toast._t); toast._t = setTimeout(function () { t.hidden = true; }, 4500);
+  }
+  function note(msg) { $("note").hidden = !msg; $("note").textContent = msg || ""; }
+  function left(r) {
+    var s = Math.round((r.expiresAt - Date.now()) / 1000);
+    if (r.status === "joined") return "joined by " + (r.joinedTag || "someone");
+    if (s <= 0) return "expired";
+    return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") + " left";
+  }
+  function stateOf(r) { return r.status === "joined" ? "joined" : r.expiresAt > Date.now() ? "open" : "expired"; }
+
+  function flagsByRoom() {
+    var m = {};
+    flags.forEach(function (f) { (m[f.roomId] = m[f.roomId] || []).push(f); });
+    return m;
+  }
+  async function removeRoom(id) {
+    try { await fs.doc("rooms/" + id).delete(); toast("Room removed."); } catch (e) { toast("Couldn't remove the room. Check the admin rules."); }
+  }
+  async function clearReports(roomId) {
+    try {
+      var list = flags.filter(function (f) { return f.roomId === roomId; });
+      await Promise.all(list.map(function (f) { return fs.doc("flags/" + f.id).delete(); }));
+      toast("Reports cleared.");
+    } catch (e) { toast("Couldn't clear the reports."); }
+  }
+  async function banHost(r) {
+    if (!confirm("Ban " + r.hostTag + "? They can't post or join rooms until you unban them.")) return;
+    try {
+      await fs.doc("bans/" + r.hostId).set({ tag: r.hostTag, reason: "Banned by admin", at: Date.now() });
+      await removeRoom(r.id);
+      await clearReports(r.id);
+      toast(r.hostTag + " is banned.");
+    } catch (e) { toast("Couldn't ban. Check the admin rules."); }
+  }
+  async function unban(id) {
+    try { await fs.doc("bans/" + id).delete(); toast("Unbanned."); } catch (e) { toast("Couldn't unban."); }
+  }
+
+  function roomRow(r, fl, withReportTools) {
+    var st = stateOf(r);
+    return h("div", { class: "card row" },
+      h("div", { class: "top" },
+        h("div", {}, h("div", { class: "name", text: r.hostTag }),
+          h("div", { class: "meta" }, h("span", { class: "code", text: r.code }), " · " + (r.style || "") + " · " + (r.level || "Any level") + " · " + left(r))),
+        h("div", {}, h("span", { class: "badge " + st, text: st }), fl ? h("span", { class: "badge flag", text: fl + " report" + (fl > 1 ? "s" : "") }) : null)),
+      h("div", { class: "actions" },
+        h("button", { class: "btn sm", type: "button", text: "Remove room", onclick: function () { removeRoom(r.id); } }),
+        h("button", { class: "btn sm danger", type: "button", text: "Ban host", onclick: function () { banHost(r); } }),
+        withReportTools && fl ? h("button", { class: "btn sm", type: "button", text: "Clear reports", onclick: function () { clearReports(r.id); } }) : null));
+  }
+
+  function renderAll() {
+    var by = flagsByRoom();
+    var sorted = rooms.slice().sort(function (a, b) { return b.createdAt - a.createdAt; });
+    var openCount = sorted.filter(function (r) { return stateOf(r) === "open"; }).length;
+    var reported = Object.keys(by);
+    $("sMatches").textContent = matches.toLocaleString();
+    $("sRooms").textContent = openCount;
+    $("sReports").textContent = reported.length;
+    $("sBans").textContent = bans.length;
+
+    var box = $("reports"); box.replaceChildren();
+    if (!reported.length) box.append(h("div", { class: "empty", text: "No reports. All clear." }));
+    reported.sort(function (a, b) { return by[b].length - by[a].length; }).forEach(function (id) {
+      var r = rooms.filter(function (x) { return x.id === id; })[0];
+      if (r) box.append(roomRow(r, by[id].length, true));
+      else box.append(h("div", { class: "card top" }, h("div", { class: "meta", text: "Room " + id + " is gone. " + by[id].length + " old report(s)." }),
+        h("button", { class: "btn sm", type: "button", text: "Clear", onclick: function () { clearReports(id); } })));
+    });
+
+    box = $("rooms"); box.replaceChildren();
+    if (!sorted.length) box.append(h("div", { class: "empty", text: "No rooms right now." }));
+    sorted.forEach(function (r) { box.append(roomRow(r, (by[r.id] || []).length, false)); });
+
+    box = $("bans"); box.replaceChildren();
+    if (!bans.length) box.append(h("div", { class: "empty", text: "Nobody is banned." }));
+    bans.forEach(function (b) {
+      box.append(h("div", { class: "card top" },
+        h("div", {}, h("div", { class: "name", text: b.tag || "Unknown" }), h("div", { class: "meta", text: b.id + (b.at ? " · " + new Date(b.at).toLocaleString() : "") })),
+        h("button", { class: "btn sm", type: "button", text: "Unban", onclick: function () { unban(b.id); } })));
+    });
+  }
+
+  function start() {
+    if (started) return; started = true;
+    fs = firebase.firestore();
+    var bad = function (what) { return function (e) { console.error(e); note("Couldn't read " + what + ". Publish the new Firestore rules and check the admin email in them."); }; };
+    fs.collection("rooms").onSnapshot(function (s) {
+      rooms = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+      note(""); renderAll();
+    }, bad("rooms"));
+    fs.collection("flags").onSnapshot(function (s) {
+      flags = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }); renderAll();
+    }, bad("reports"));
+    fs.collection("bans").onSnapshot(function (s) {
+      bans = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }); renderAll();
+    }, bad("bans"));
+    fs.doc("stats/global").onSnapshot(function (s) {
+      matches = s.exists ? (Number(s.data().matches) || 0) : 0; renderAll();
+    }, function () {});
+    setInterval(renderAll, 5000);
+  }
+
+  function showGate(user) {
+    $("panel").hidden = true; $("gate").hidden = false;
+    $("signOut").hidden = !user;
+    var real = user && !user.isAnonymous;
+    $("gateOut").hidden = !real;
+    $("signIn").hidden = !!real;
+    if (ADMIN_EMAIL === "REPLACE_WITH_YOUR_EMAIL") $("gateMsg").textContent = "Setup needed: open admin.html and replace REPLACE_WITH_YOUR_EMAIL with your Google email (the same one in your Firestore rules).";
+    else if (real) $("gateMsg").textContent = "Signed in as " + user.email + ". That account is not the admin.";
+    else $("gateMsg").textContent = "Sign in with the Google account that owns Squadlink.";
+  }
+
+  firebase.initializeApp(cfg);
+  var auth = firebase.auth();
+  auth.onAuthStateChanged(function (user) {
+    var ok = user && !user.isAnonymous && ADMIN_EMAIL !== "REPLACE_WITH_YOUR_EMAIL" &&
+      (user.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase();
+    if (ok) { $("gate").hidden = true; $("panel").hidden = false; $("signOut").hidden = false; start(); }
+    else showGate(user);
+  });
+  $("signIn").addEventListener("click", function () {
+    auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(function (e) {
+      $("gateMsg").textContent = "Sign-in failed: " + (e && e.code ? e.code : "try again") + ". Make sure Google sign-in is enabled in Firebase and this website is an authorized domain.";
+    });
+  });
+  function out() { auth.signOut().then(function () { location.reload(); }); }
+  $("signOut").addEventListener("click", out);
+  $("gateOut").addEventListener("click", out);
+})();
+</script>
+</body>
+</html>
