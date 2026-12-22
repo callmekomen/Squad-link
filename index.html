@@ -343,6 +343,11 @@ input[type=text]::placeholder { color: color-mix(in srgb, var(--muted) 70%, tran
 }
 @media (max-width: 420px) { h2 { font-size: 23px; } .code { font-size: 21px; } }
 
+/* matches counter + quick join */
+.stat { font-size: 14px; font-weight: 500; color: var(--muted); }
+.stat b { font-family: var(--font-mono); font-size: 16px; font-weight: 700; color: var(--accent); }
+#quickJoin { width: 100%; }
+
 /* footer */
 .site-foot { position: relative; display: grid; gap: 10px; justify-items: center; text-align: center; margin-top: 12px; padding: 28px 0 8px; border-top: 2px solid var(--line); }
 .site-foot::before { content: ""; position: absolute; top: -2px; left: 50%; width: 72px; height: 2px; transform: translateX(-50%); background: var(--accent); }
@@ -387,6 +392,7 @@ input[type=text]::placeholder { color: color-mix(in srgb, var(--muted) 70%, tran
       <span class="chip soon" role="listitem">More games soon</span>
     </div>
     <p class="live"><span class="dot pulse" aria-hidden="true"></span><span id="count" aria-live="polite">Checking the lobby…</span></p>
+    <p class="stat" id="matchesLine" hidden><b id="matchesN">0</b> <span id="matchesT">matches made</span></p>
   </div>
 </header>
 
@@ -441,6 +447,7 @@ input[type=text]::placeholder { color: color-mix(in srgb, var(--muted) 70%, tran
           <option value="Advanced">Advanced</option>
         </select>
       </div>
+      <button id="quickJoin" class="btn primary" type="button" hidden>Join the best room</button>
       <div id="list"></div>
       <div id="hostCta" class="card cta" hidden>
         <strong>Don't see a match?</strong>
@@ -545,7 +552,7 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
   var prefs = { sound: true, vibe: true, lobby: "off" };
   try { Object.assign(prefs, JSON.parse(store.get("sl_prefs") || "{}")); } catch (e) {}
   function savePrefs() { store.set("sl_prefs", JSON.stringify(prefs)); }
-  var lastLobbyAt = 0, invited = new Set();
+  var lastLobbyAt = 0, invited = new Set(), openNow = [];
 
   function ts(ms) { return firebase.firestore.Timestamp.fromMillis(ms); }
 
@@ -952,6 +959,8 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
       else toast(linkId === myId ? "That's your own room." : "That room has closed. Here are the rooms open now.", "warn");
     }
 
+    openNow = open;
+    $("quickJoin").hidden = !loaded || !open.length;
     $("hostForm").hidden = !!mine;
     $("lobby").classList.toggle("hosting", !!mine);
     $("hostCta").hidden = !!mine || !loaded || !open.length;
@@ -1033,14 +1042,17 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
       store.set("sl_last", String(Date.now()));
       toast("Room posted. Your code is live for " + mins + " minutes. You'll get an alert when someone joins.", "good");
     } catch (ex) {
-      err.textContent = "Couldn't post the room. Check your connection and try again.";
+      err.textContent = (await isBanned()) ? "Your account is blocked from posting rooms." : "Couldn't post the room. Check your connection and try again.";
       err.hidden = false;
     } finally { busy = false; $("post").disabled = !canWrite; }
   }
 
   /* One transaction: read the room, check it is still open, then claim it. Two players can't both win. */
+  async function isBanned() {
+    try { var b = await firebase.firestore().doc("bans/" + myId).get(); return !!b.exists; } catch (e) { return false; }
+  }
   async function joinRoom(r) {
-    if (!db || busy || !requireTag()) return;
+    if (!db || busy || !requireTag()) return false;
     busy = true;
     try {
       var fs = firebase.firestore();
@@ -1051,14 +1063,17 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
         if (!d || d.status !== "open" || d.expiresAt <= Date.now()) return null;
         if (d.reservedFor && d.reservedUntil > Date.now() && d.reservedFor !== myId) return "reserved";
         tx.update(ref, { status: "joined", joinedId: myId, joinedTag: myTag(), joinedAt: Date.now() });
+        tx.set(fs.doc("stats/global"), { matches: firebase.firestore.FieldValue.increment(1) }, { merge: true });
         return d;
       });
-      if (room === "reserved") { toast("That room is held for a rematch for a few more seconds. Try another one.", "warn"); return; }
-      if (!room) { toast("That room just closed. Pick another one.", "warn"); return; }
+      if (room === "reserved") { toast("That room is held for a rematch for a few more seconds. Try another one.", "warn"); return false; }
+      if (!room) { toast("That room just closed. Pick another one.", "warn"); return false; }
       chime(); vibrate([40, 60, 40]);
       toast("You're in. Enter " + room.hostTag + "'s code in eFootball.", "good");
+      return true;
     } catch (ex) {
-      toast("Couldn't join that room. Check your connection and try again.", "bad");
+      toast((await isBanned()) ? "Your account is blocked from Squadlink." : "Couldn't join that room. Check your connection and try again.", "bad");
+      return false;
     } finally { busy = false; }
   }
 
@@ -1270,6 +1285,11 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
     $("nameModal").addEventListener("keydown", function (e) { if (e.key === "Escape" && username) closeName(); });
     $("wtag").addEventListener("input", function () { $("wtag").removeAttribute("aria-invalid"); $("wErr").hidden = true; });
     $("hostForm").addEventListener("submit", createRoom);
+    $("quickJoin").addEventListener("click", async function () {
+      var r = openNow[0];
+      if (!r) { toast("No open rooms right now. Host one and players will come to you.", "warn"); return; }
+      if (await joinRoom(r)) setTimeout(function () { $("matched").scrollIntoView({ block: "start", behavior: "smooth" }); }, 200);
+    });
     $("levelFilter").addEventListener("change", render);
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("firebase-messaging-sw.js").catch(function () {});
     var inst = null, standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
@@ -1305,6 +1325,14 @@ window.SQUADLINK_VAPID = "BBs-vCyQ4P4JYp7N02ZiXtC5xmgjqb5uh0GJmk1Ymo_LBXc7tLzXiT
       setNote("Couldn't reach the lobby. Check your connection and reload.", "err");
     });
     db.collection("flags").onSnapshot(onFlagSnap, function () {});
+    try {
+      firebase.firestore().doc("stats/global").onSnapshot(function (s) {
+        var n = s.exists ? (Number(s.data().matches) || 0) : 0;
+        $("matchesN").textContent = n ? n.toLocaleString() : "";
+        $("matchesT").textContent = n === 1 ? "match made" : n ? "matches made" : "No matches yet. Be the first!";
+        $("matchesLine").hidden = false;
+      }, function (e) { console.error("Squadlink: couldn't read the matches counter. Publish the new Firestore rules.", e); });
+    } catch (e) {}
     setInterval(tick, 1000);
     beat().then(countOnline);
     setInterval(beat, 30000);
